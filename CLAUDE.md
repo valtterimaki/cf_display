@@ -18,6 +18,7 @@ Read the matching doc before working on:
 - **Calendar** (`DataCalendar*`, `screen_calendar.pde`, ICS feeds, the timeline): [docs/calendar.md](docs/calendar.md)
 - **Character blocks** (`char_block.pde`, any Block-based screen, the char font): [docs/char-blocks.md](docs/char-blocks.md)
 - **CRT effect** (`fx_crt.pde`, `CoreCrt`, `data/shaders/crt.frag`, `data/crt.json`): [docs/crt.md](docs/crt.md)
+- **Fluted glass** (`fx_flute.pde`, `data/shaders/flute.frag`, `data/flute.json`): [docs/flute.md](docs/flute.md)
 - **Video** (`CoreVideo`, `data/video/`, frame export): [docs/video.md](docs/video.md)
 - **Weather** (`DataWeather*`, `CoreSun`, `screen_weather.pde`, `debug_weather.pde`, FMI, the big Strelka glyphs): [docs/weather.md](docs/weather.md)
 - **Raspberry Pi** (setup, deployment, performance to measure): [docs/pi.md](docs/pi.md)
@@ -68,7 +69,7 @@ When verifying changes: build, then run for a while and read the console log
 | `ui_*.pde` | shared drawing/formatting helpers, assets | `ui_helpers.pde`, `ui_assets.pde` |
 | `char_*.pde` | character blocks | `char_block.pde` |
 | `debug_*.pde` | debug view, capture mode | `debug_overlay.pde`, `debug_capture.pde` |
-| `fx_*.pde` | full-screen post effects | `fx_crt.pde` |
+| `fx_*.pde` | shader effects | `fx_crt.pde`, `fx_flute.pde` |
 
 `cf_display.pde` is only wiring: settings/setup/draw, registering screens, creating
 sources and hardware, routing input. Keep logic out of it.
@@ -123,7 +124,8 @@ CoreScheduler ──▶ current screen: INTRO → MAIN → OUTRO → DONE ──
 ### Hardware
 
 - Code reacts to `HwAction`s, never to raw keys/pins. Add new actions to `HwAction`.
-  Exception: the CRT panel (C key) reads the keyboard directly, as a dev tool for any hardware.
+  Exception: the dev panels (C CRT, W weather, F fluted glass) read the keyboard directly,
+  as dev tools for any hardware. Only one is open at a time (`closePanels()`).
 - `HwSimulated` (desktop, keyboard/mouse) and `HwPi` (GPIO) chosen by `"hardware"` in config.
 
 ## Conventions

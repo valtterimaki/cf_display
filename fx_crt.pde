@@ -89,7 +89,9 @@ void setCrtUniforms() {
 /** From keyPressed(). Returns true if the panel used the key. */
 boolean crtPanelKey(char k, int code) {
   if (k == 'c' || k == 'C') {
-    crtPanelOpen = !crtPanelOpen;
+    boolean open = !crtPanelOpen;
+    closePanels();
+    crtPanelOpen = open;
     return true;
   }
   if (!crtPanelOpen) return false;

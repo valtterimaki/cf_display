@@ -180,3 +180,10 @@ void drawDebugGraph(float x, float y, float w, float h) {
     rect(x + i * barWidth, y + h - barHeight, max(1, barWidth - 1), barHeight);
   }
 }
+
+/** Only one dev panel (C, W, F) is open at a time: opening one closes the others. */
+void closePanels() {
+  crtPanelOpen = false;
+  weatherPanelOpen = false;
+  flutePanelOpen = false;
+}

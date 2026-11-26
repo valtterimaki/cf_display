@@ -22,7 +22,9 @@ final int FAKE_TEMPERATURE_MIN = -30, FAKE_TEMPERATURE_MAX = 35;
 /** From keyPressed(). Returns true if the panel used the key. */
 boolean weatherPanelKey(char k, int code) {
   if (k == 'w' || k == 'W') {
-    weatherPanelOpen = !weatherPanelOpen;
+    boolean open = !weatherPanelOpen;
+    closePanels();
+    weatherPanelOpen = open;
     return true;
   }
   if (!weatherPanelOpen || k != CODED) return false;

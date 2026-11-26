@@ -227,6 +227,9 @@ Screens draw straight to the main canvas; `drawCrt()` runs a composite-signal sh
 it at the end of `draw()` with `filter()`, without changing screens. Settings in
 `data/crt.json`, tuned live with the C panel. See [docs/crt.md](docs/crt.md).
 
+A second shader, fluted glass (`drawFluted()`, F panel), draws one image through lens
+strips. Tried on the weather images, not used yet; kept for later. See [docs/flute.md](docs/flute.md).
+
 ### 2.11 Assets (`ui_assets.pde`)
 
 Anything loaded on first use freezes the sketch for a moment, and because the timeline

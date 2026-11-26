@@ -79,6 +79,7 @@ void loadAssets() {
   videoRooster = loadVideo("rooster", 50, false);
 
   loadCrt();   // CRT effect settings and shader source (fx_crt.pde)
+  loadFlute(); // fluted glass test shader (fx_flute.pde)
 
   println("[assets] loaded in " + (millis() - startMillis) + " ms");
 }

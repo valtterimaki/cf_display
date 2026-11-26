@@ -96,6 +96,7 @@ void draw() {
   if (debugVisible) drawDebugOverlay();
   drawCrtPanel();
   drawWeatherPanel();
+  drawFlutePanel();
   captureUpdate();
 }
 
@@ -183,6 +184,7 @@ void handleActions() {
 void keyPressed() {
   if (crtPanelKey(key, keyCode)) return;   // C opens the CRT panel, with any hardware
   if (weatherPanelKey(key, keyCode)) return;   // W opens the weather panel
+  if (flutePanelKey(key, keyCode)) return;     // F opens the fluted glass test panel
   if (hardware instanceof HwSimulated) {
     ((HwSimulated) hardware).keyPressed(key, keyCode);
   }
