@@ -22,6 +22,18 @@ String fmtTemperature(float celsius) {
   return round(celsius) + "°";
 }
 
+/**
+ * Text in the big Strelka glyphs, e.g. "15°", from x to the right, with the top of its
+ * 161 px text box at y. Only 0–9, ° and - exist. Uses the current fill.
+ */
+void drawBigNumber(String text, float x, float y) {
+  for (int i = 0; i < text.length(); i++) {
+    PShape glyph = bigGlyphs.get(text.charAt(i));
+    shape(glyph, x, y);
+    x += glyph.width;
+  }
+}
+
 /** "09:30" */
 String fmtTime(LocalDateTime time) {
   return time.format(TIME_FORMAT);

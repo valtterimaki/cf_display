@@ -76,7 +76,7 @@ cf_display/                      ← repo root = Processing sketch
 ├── cf_display.pde               ← main: settings/setup/draw, wiring, key forwarding
 │
 ├── screen_clock.pde             ← placeholder screen
-├── screen_weather.pde           ← placeholder screen (uses fake weather data)
+├── screen_weather.pde           ← weather at departure time (docs/weather.md)
 ├── screen_calendar.pde          ← placeholder screen (uses fake calendar data)
 ├── screen_example.pde           ← learning example: phases, timeline, eases
 ├── transition_basic.pde         ← placeholder between-screen animation
@@ -101,6 +101,7 @@ cf_display/                      ← repo root = Processing sketch
 ├── DataSource.java              ← base for background-updating sources
 ├── DataWeather.java             ← weather data model
 ├── DataWeatherFake.java         ← fake weather source
+├── DataWeatherFmi.java          ← real weather: FMI open data forecast
 ├── DataCalendar.java            ← calendar data model
 ├── DataCalendarFake.java        ← fake calendar source
 ├── DataCalendarIcs.java         ← real calendar: published ICS links (Outlook, Google)
@@ -188,7 +189,7 @@ Building blocks, not effects. All in seconds (float). Time comes from the sketch
   only decide (e.g. "event in 5 min" → `request("calendar", HIGH)`). A rule keeps
   working when a fake source is swapped for a real one.
 - Skeleton: only `*Fake` sources, generating plausible changing data.
-  Real sources (`DataWeatherOpenMeteo`, `DataCalendarIcs`, Slack, Harvest…)
+  Real sources (`DataWeatherFmi`, `DataCalendarIcs`, Slack, Harvest…)
   are added later as new files next to the fakes; config picks which one runs.
 - Calendar (decided 2026-09-28): published **ICS links** instead of Microsoft Graph.
   Both Microsoft accounts allow "Publish a calendar" with full details, so no app
@@ -336,5 +337,9 @@ them when done. Details can live in a topic doc, linked from here.
 - **Pi model:** 3B unless performance forces an upgrade.
 - **Scheduler rules** beyond simple cycling.
 - **Button → action mapping.**
+- **Weather: fog and thunder images** are placeholders until designed ([docs/weather.md](docs/weather.md)).
+- **Weather: condition image animations.** Ideas to come; if too heavy to run live on
+  the Pi, they can be videos or image sequences (`CoreVideo`, [docs/video.md](docs/video.md)).
+- **Weather: intro and outro** not designed yet.
 - **Home: missed timer state** (rang, nobody pressed a button) needs a design. For now
   home shows nothing for it (no arc, no text).

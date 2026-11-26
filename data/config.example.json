@@ -5,8 +5,13 @@
   "fakeTime": "",
   "capture": [],
   "sources": {
-    "weather": "fake",
+    "weather": "fmi",
     "calendar": "fake"
+  },
+  "weather": {
+    "latitude": 60.451,
+    "longitude": 22.267,
+    "departure": "16:30"
   },
   "calendars": [
     { "name": "Work",   "url": "https://outlook.office365.com/owa/calendar/PASTE-YOUR-ICS-LINK/calendar.ics" },

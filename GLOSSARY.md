@@ -20,6 +20,12 @@ _Avoid_: Round, loop
 Switching to a screen right away, dropping the rest of the Visit (timer button, alarm, sleep, wake, browsing). Usually a hard cut; browsing plays the transition.
 _Avoid_: Request (the old queued kind)
 
+## Weather
+
+**Departure** (lähtö):
+The time of day the owner leaves the office (config `weather.departure`). The weather screen shows the forecast for it until it has passed.
+_Avoid_: Leave time, end of day
+
 ## Character graphics
 
 **Block**:

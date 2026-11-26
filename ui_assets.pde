@@ -28,6 +28,13 @@ CharFont fontChar;   // 30 px — character blocks
 final String CLOCK_FONT_FILE = "fonts/IosevkaCustom-SemiExtended.ttf";
 PFont fontHomeTime;    // 60 px — digital time
 PFont fontHomeTimer;   // 40 px — timer countdown
+PFont fontWeather;     // 30 px — weather screen texts (same font)
+
+// Big numbers in Strelka Ultra (weather temperature). There's no font file, so each
+// glyph is an SVG outline exported from Figma (data/glyphs/strelka/), drawn by
+// drawBigNumber() in ui_helpers.pde. Each SVG is the glyph's whole 161 px tall text
+// box, so its width is the advance and glyphs placed side by side space like the font.
+HashMap<Character, PShape> bigGlyphs = new HashMap<Character, PShape>();
 
 // Colors from the Figma designs. Plain color(r, g, b) values work everywhere too.
 final color BACKGROUND = #000000;   // what screens clear to; inverted Cells cut out in this
@@ -39,6 +46,10 @@ final color GRAY       = #B2B2B2;   // things that are over, e.g. ended events
 final color CLOCK_TIC    = #39637d;   // home clock dial marks
 final color CLOCK_SECOND = #570B0B;   // home clock second hand
 final color CLOCK_TIMER  = #AD8A5C;   // home clock timer arc and countdown
+final color SUN   = #F26047;   // weather images
+final color MOON  = #AD8A5C;
+final color CLOUD = #CCCCCC;   // also the "NYT" texts
+final color RAIN  = #4B93EB;
 
 CoreVideo videoRooster;   // 538×130 logo animation, plays once
 
@@ -59,12 +70,23 @@ void loadAssets() {
   fontChar = loadCharFont(CHAR_FONT_FILE, 30);
   fontHomeTime  = createFont(CLOCK_FONT_FILE, 60);
   fontHomeTimer = createFont(CLOCK_FONT_FILE, 40);
+  fontWeather   = createFont(CLOCK_FONT_FILE, 30);
+
+  for (char c = '0'; c <= '9'; c++) loadBigGlyph(c, str(c));
+  loadBigGlyph('°', "deg");
+  loadBigGlyph('-', "minus");
 
   videoRooster = loadVideo("rooster", 50, false);
 
   loadCrt();   // CRT effect settings and shader source (fx_crt.pde)
 
   println("[assets] loaded in " + (millis() - startMillis) + " ms");
+}
+
+void loadBigGlyph(char c, String file) {
+  PShape glyph = loadShape("glyphs/strelka/" + file + ".svg");
+  glyph.disableStyle();   // colour comes from fill() when drawn
+  bigGlyphs.put(c, glyph);
 }
 
 // Videos are frame sequences in data/video/<folder>/, named <name>_<5-digit frame>,

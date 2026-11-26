@@ -50,6 +50,7 @@ void setup() {
     calendarSelfCheck();
     homeSelfCheck();
     flowSelfCheck();
+    weatherSelfCheck();
   }
 
   scheduler = new CoreScheduler();
@@ -94,6 +95,7 @@ void draw() {
   debugEndFrame();
   if (debugVisible) drawDebugOverlay();
   drawCrtPanel();
+  drawWeatherPanel();
   captureUpdate();
 }
 
@@ -103,11 +105,13 @@ float now() {
 }
 
 // --- data sources ---
-// Real sources get added here later, e.g. "openmeteo" → new DataWeatherOpenMeteo(store)
 
 DataSource createWeatherSource(String type) {
+  float latitude = config.getFloat("weather.latitude", 60.451);
+  float longitude = config.getFloat("weather.longitude", 22.267);
+  if (type.equals("fmi")) return new DataWeatherFmi(store, latitude, longitude);
   if (!type.equals("fake")) println("[data] WARNING: unknown weather source '" + type + "', using fake");
-  return new DataWeatherFake(store);
+  return new DataWeatherFake(store, latitude, longitude);
 }
 
 DataSource createCalendarSource(String type) {
@@ -178,6 +182,7 @@ void handleActions() {
 
 void keyPressed() {
   if (crtPanelKey(key, keyCode)) return;   // C opens the CRT panel, with any hardware
+  if (weatherPanelKey(key, keyCode)) return;   // W opens the weather panel
   if (hardware instanceof HwSimulated) {
     ((HwSimulated) hardware).keyPressed(key, keyCode);
   }

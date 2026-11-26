@@ -33,8 +33,16 @@ public class DataStore {
 
   // --- data ---
 
+  private volatile DataWeather weatherOverride = null;
+
+  /** The debug panel's fake weather if it's on, otherwise the source's. */
   public DataWeather weather() {
-    return weather;
+    return weatherOverride != null ? weatherOverride : weather;
+  }
+
+  /** From the weather debug panel. null = back to the real data. */
+  public void setWeatherOverride(DataWeather weather) {
+    this.weatherOverride = weather;
   }
 
   public void setWeather(DataWeather weather) {

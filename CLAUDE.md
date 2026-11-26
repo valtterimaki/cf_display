@@ -19,6 +19,7 @@ Read the matching doc before working on:
 - **Character blocks** (`char_block.pde`, any Block-based screen, the char font): [docs/char-blocks.md](docs/char-blocks.md)
 - **CRT effect** (`fx_crt.pde`, `CoreCrt`, `data/shaders/crt.frag`, `data/crt.json`): [docs/crt.md](docs/crt.md)
 - **Video** (`CoreVideo`, `data/video/`, frame export): [docs/video.md](docs/video.md)
+- **Weather** (`DataWeather*`, `CoreSun`, `screen_weather.pde`, `debug_weather.pde`, FMI, the big Strelka glyphs): [docs/weather.md](docs/weather.md)
 - **Raspberry Pi** (setup, deployment, performance to measure): [docs/pi.md](docs/pi.md)
 
 ## Build and run
