@@ -1,7 +1,7 @@
 // Home: analog clock with a timer widget, shown between visits (Figma "Home clock").
 // After 3 minutes it's done and a visit starts (see CoreTriggers.planVisit).
 //
-// Timer widget, only while the timer runs: a yellow arc from a hand to the time the
+// Timer widget, only while the timer runs: a bronze arc from a hand to the time the
 // timer ends (it shrinks toward the hand), and the countdown at bottom right.
 // Over an hour left it's on the hour scale from the hour hand, under an hour on the
 // minute scale from the minute hand. A missed alarm shows nothing yet (PLAN.md §5).
@@ -14,15 +14,15 @@ class ScreenHome extends CoreScreen {
   final float MAIN_LENGTH = 180;
 
   // Distances from the center, from the Figma frame (720 × 720, center 360, 360).
-  // Lines have round caps, so each end is half the line width in from the Figma edge.
-  final float LINE_WIDTH = 4;
-  final float TIC_FROM = 258, TIC_TO = 270;
-  final float HOUR_FROM = 41, HOUR_TO = 158;     // two lines, 12 px apart
-  final float MINUTE_FROM = -38, MINUTE_TO = 246; // negative: a short tail behind the center
-  final float SECOND_FROM = 226, SECOND_TO = 246; // two short marks, 12 px apart
-  final float PAIR_GAP = 12;
-  final float ARC_DIAMETER = 503;   // inner edge at 250, outer at 253
-  final float ARC_WIDTH = 3;
+  // Positive = toward the hand's tip, negative = the tail behind the center.
+  final float TIC_FROM = 224, TIC_TO = 276, TIC_WIDTH = 24;  // pills with round ends
+  final float HOUR_TIP = 118, HOUR_TAIL = -44;
+  final float MINUTE_TIP = 216, MINUTE_TAIL = -51;
+  final float HAND_TIP_WIDTH = 24, HAND_TAIL_WIDTH = 28;     // hands taper toward the tip
+  final float SECOND_AT = 250, SECOND_SIZE = 24;             // a square, center 250 out
+  final float SECOND_RADIUS = 2;
+  final float ARC_DIAMETER = 424;   // inner edge at 208, outer at 216
+  final float ARC_WIDTH = 8;
 
   final float TEXT_MARGIN_LEFT = 24, TEXT_MARGIN_RIGHT = 32;
   final float TEXT_BASELINE = 681;
@@ -55,29 +55,33 @@ class ScreenHome extends CoreScreen {
   // --- parts (drawn around the center, except the texts) ---
 
   void drawDial() {
-    stroke(CLOCK_TIC);
-    strokeWeight(LINE_WIDTH);
-    strokeCap(ROUND);
+    noStroke();
+    fill(CLOCK_TIC);
+    rectMode(CORNERS);
     for (int i = 0; i < 12; i++) {
-      drawRadial(i * TWO_PI / 12, 0, TIC_FROM, TIC_TO);
+      pushMatrix();
+      rotate(i * TWO_PI / 12);
+      rect(-TIC_WIDTH / 2, -TIC_TO, TIC_WIDTH / 2, -TIC_FROM, TIC_WIDTH / 2);
+      popMatrix();
     }
+    rectMode(CORNER);
   }
 
   void drawHands(LocalDateTime time) {
-    strokeWeight(LINE_WIDTH);
-    strokeCap(ROUND);
+    noStroke();
 
-    stroke(CLOCK_SECOND);
-    float second = secondAngle(time.getSecond(), time.getNano() / 1e9);
-    drawRadial(second, -PAIR_GAP / 2, SECOND_FROM, SECOND_TO);
-    drawRadial(second, PAIR_GAP / 2, SECOND_FROM, SECOND_TO);
+    fill(CLOCK_HAND);
+    pushMatrix();
+    rotate(secondAngle(time.getSecond(), time.getNano() / 1e9));
+    rectMode(CENTER);
+    rect(0, -SECOND_AT, SECOND_SIZE, SECOND_SIZE, SECOND_RADIUS);
+    rectMode(CORNER);
+    popMatrix();
 
-    stroke(WHITE);
-    drawRadial(minuteAngle(time), 0, MINUTE_FROM, MINUTE_TO);
+    drawHand(minuteAngle(time), MINUTE_TIP, MINUTE_TAIL);
 
-    float hour = hourAngle(time);
-    drawRadial(hour, -PAIR_GAP / 2, HOUR_FROM, HOUR_TO);
-    drawRadial(hour, PAIR_GAP / 2, HOUR_FROM, HOUR_TO);
+    fill(CLOCK_HOUR);
+    drawHand(hourAngle(time), HOUR_TIP, HOUR_TAIL);
   }
 
   void drawTimerArc(LocalDateTime time) {
@@ -114,11 +118,12 @@ class ScreenHome extends CoreScreen {
     text(fmtCountdown(timer.remaining(now())), width - TEXT_MARGIN_RIGHT, TEXT_BASELINE);
   }
 
-  /** A line along a clock angle, from one distance to another, shifted sideways by x. */
-  void drawRadial(float angle, float x, float from, float to) {
+  /** A tapered hand along a clock angle, from its tail through the center to its tip. */
+  void drawHand(float angle, float tip, float tail) {
     pushMatrix();
     rotate(angle);
-    line(x, -from, x, -to);
+    quad(-HAND_TIP_WIDTH / 2, -tip, HAND_TIP_WIDTH / 2, -tip,
+         HAND_TAIL_WIDTH / 2, -tail, -HAND_TAIL_WIDTH / 2, -tail);
     popMatrix();
   }
 }
