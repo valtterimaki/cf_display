@@ -73,6 +73,56 @@ exec /home/fossa/processing/Processing/bin/Processing cli --sketch=$HOME/cf_disp
 - The JOGL lock timeout is a workaround, see the findings below.
 - No autostart, no auto-update, no `~/.bash_profile`. Screen blanking is probably still on.
 
+### Autostart and auto-update (written, not yet installed)
+
+[scripts/run-pi.sh](../scripts/run-pi.sh) keeps the sketch running and updates it:
+
+- Boot: tty1 logs in by itself → `~/.bash_profile` runs `startx` → `~/.xinitrc` sets the
+  screen mode, then runs `run-pi.sh`.
+- `run-pi.sh` turns screen blanking off, pulls, and starts the sketch. Every 60 s it runs
+  `git fetch`. Only when GitHub has a new commit does it stop the sketch, pull and start
+  again. If the sketch crashes, it restarts after 10 s (a commit that doesn't build retries
+  every ~10 s until a fix is pushed).
+- No network or a failed pull: it runs the version it has.
+- If X or the script itself dies, tty1 logs in again and everything starts over.
+- Log: `~/cf_display.log` (the sketch's console output plus `[run-pi]` lines), overwritten at
+  each boot. Read it over SSH with `tail -f ~/cf_display.log`.
+- Changes to `run-pi.sh` itself take effect after a reboot (or `pkill -f run-pi.sh`).
+
+To install, run on the Pi (once):
+
+```bash
+cd ~/cf_display && git pull
+
+# 1. Log in on the console (tty1) automatically at boot
+sudo raspi-config nonint do_boot_behaviour B2
+
+# 2. Start X on tty1 at login (SSH logins are left alone)
+cat > ~/.bash_profile <<'EOF'
+[ -f ~/.profile ] && . ~/.profile
+if [ -z "$DISPLAY" ] && [ "$(tty)" = /dev/tty1 ]; then
+  exec startx -- -nocursor
+fi
+EOF
+
+# 3. .xinitrc: keep the xrandr and JAVA_TOOL_OPTIONS lines, run the script last
+sed -i 's|^exec .*|exec $HOME/cf_display/scripts/run-pi.sh|' ~/.xinitrc
+cat ~/.xinitrc
+
+# 4. Keep logs across reboots
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nStorage=persistent\n' | sudo tee /etc/systemd/journald.conf.d/persistent.conf
+
+sudo reboot
+```
+
+Day to day, over SSH:
+
+- Restart everything (also picks up `run-pi.sh` changes): `pkill -f run-pi.sh`
+- Stop it all to work by hand: `sudo systemctl stop getty@tty1`; back on:
+  `sudo systemctl start getty@tty1`
+- Don't run `startx` by hand while the autostart is running.
+
 ### Findings
 
 - P2D runs on the GPU (on the 3B: VC4 V3D 2.1, GL 2.1).
@@ -100,6 +150,8 @@ exec /home/fossa/processing/Processing/bin/Processing cli --sketch=$HOME/cf_disp
 - 2026-12-05: Checked after a boot (`up 0 min`): `throttled=0x0`, 26.8 °C. The throttled
   flags reset on boot, so this doesn't show whether the earlier event was undervoltage.
   Only one boot in the journal, so there are no logs from before.
+- 2026-12-05: Wrote `scripts/run-pi.sh` (autostart, blanking off, crash restart, pull and
+  restart only on a new commit) and the install steps above. **Not installed on the Pi yet.**
 
 ## To do
 
@@ -107,9 +159,7 @@ exec /home/fossa/processing/Processing/bin/Processing cli --sketch=$HOME/cf_disp
 - [ ] Measure FPS per screen with the debug view, with the CRT on; then the CRT taps 2/4/6 ([crt.md](crt.md#pi-3b))
 - [ ] Measure video decode time (budget 33 ms at 30 fps) and character block draw time on the Pi 5
 - [ ] Load assets in a background thread, then drop the JOGL lock timeout from `.xinitrc`
-- [ ] Autostart: console auto-login → `~/.bash_profile` runs `startx -- -nocursor` on tty1 → `~/.xinitrc` runs `scripts/run-pi.sh`
-- [ ] `run-pi.sh`: `xset s off -dpms` (no screen blanking), restart the sketch if it crashes, and pull + restart only when GitHub has a new commit
-- [ ] Persistent journal (see OS above), so a reboot can be investigated
+- [ ] Install the autostart and auto-update on the Pi (steps above), including the persistent journal; then confirm a push shows up on the screen within ~1–2 min
 - [ ] Write `scripts/pi-setup.md` (step-by-step install notes, from the state above)
 - [ ] Pi `data/config.json`: `"hardware": "pi"`, `"fullscreen": true`, `"debug": false`, `"fakeTime": ""`, real calendar links
 - [ ] Check how long the first calendar parse takes (about 0.6 s on the Mac)
