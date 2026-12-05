@@ -7,9 +7,10 @@
 // (loop bounds must be constants), and sets the uniforms from data/crt.json.
 //
 // The trick that makes it cheap: the signal is sampled at exactly 4 samples per
-// colour subcarrier cycle, so the subcarrier's cos/sin are only ever 1, 0 or -1.
-// No trig at all. Tap i is at phase (first tap's phase + i) mod 4, and since the loop
-// is unrolled, i mod 4 is known when compiling: each tap is one texture read,
+// colour subcarrier cycle, so each tap is a quarter cycle on from the one before.
+// Only the first tap's phase needs a cos and sin (once per pixel); the others are
+// that pair rotated by quarter turns, i.e. swapped and negated. Since the loop is
+// unrolled, i mod 4 is known when compiling: each tap is one texture read,
 // one dot product and a few multiply-adds.
 
 #ifdef GL_ES
@@ -44,7 +45,9 @@ uniform vec2  resolution;
 uniform float phaseFrame;     // frameCount % 4: moves the dot pattern each frame (dot crawl)
 uniform float noiseSeed;
 uniform float yOffset;        // px, the whole picture moved vertically (bounce, interlace, hum, jumps)
-uniform float scaleX;         // 1 or 2: screen px per signal sample, so the dots are this wide
+uniform float scaleX;         // 1-2: screen px per signal sample, so the dots are this wide
+uniform float lineJitter;     // px, sideways wobble of each scan line (line sync error)
+uniform float jitterLines;    // lines: 1 = every line on its own, higher = smooth waves
 
 uniform float chromaWeight[N];  // Gaussian colour filter, one weight per tap
 uniform float chromaSumEven;    // sum of the even taps' weights (for normalising)
@@ -56,7 +59,9 @@ uniform float chromaGain;
 uniform vec2  hueRotation;      // cos and sin of the hue error
 uniform float nonlin;
 uniform float clipHi;
-uniform float noise;
+uniform float noise;          // brightness snow
+uniform float noiseSize;      // px, how long the snow streaks are sideways
+uniform float chromaNoise;    // colour snow, twice as coarse as the brightness snow
 
 varying vec4 vertTexCoord;
 
@@ -64,6 +69,15 @@ float hash(vec3 p) {
   p = fract(p * 0.1031);
   p += dot(p, p.yzx + 33.33);
   return fract((p.x + p.y) * p.z);
+}
+
+// Random value -0.5..0.5 along one axis: a new random value every `size` positions,
+// blended smoothly in between (band-limited noise). `other` picks the line and frame.
+float valueNoise(float pos, float size, vec2 other) {
+  float n = pos / size;
+  float cell = floor(n);
+  float t = smoothstep(0.0, 1.0, n - cell);
+  return mix(hash(vec3(cell, other)), hash(vec3(cell + 1.0, other)), t) - 0.5;
 }
 
 void main() {
@@ -75,18 +89,26 @@ void main() {
   float py = vertTexCoord.y * resolution.y - yOffset;   // position in the picture, px
   float line = floor(py);
   float v = py / resolution.y;
-  float onPicture = step(0.0, py) * step(py, resolution.y);
+
+  // Line jitter: the line sync wobbles, so each scan line starts a little early or late.
+  // The colour burst moves with it, so the set's decoder stays locked: the samples and
+  // the subcarrier phase shift together (both come from px below).
+  float px = x - lineJitter * 2.0 * valueNoise(line, jitterLines, vec2(noiseSeed, 7.0));
+
+  // Pixels that come from outside the picture are black, like a real set's overscan
+  float onPicture = step(0.0, py) * step(py, resolution.y) * step(0.0, px) * step(px, resolution.x);
 
   // Taps run from `first` to first + 2*TAPS, in signal samples (scaleX px each).
   // The colour taps are centred chromaDelay samples to the left, so colour lands to
-  // the right of edges. All pixels of one scaleX-wide cell share its phase labels.
-  float first = floor(x / scaleX) - chromaDelay - float(TAPS);
+  // the right of edges.
+  float first = px / scaleX - chromaDelay - float(TAPS);
 
-  // Phase of the first tap in quarter cycles, and the subcarrier's cos (c0)
-  // and sin (s0) there: one of (1,0), (0,1), (-1,0), (0,-1).
+  // Phase of the first tap in quarter cycles, and the subcarrier's cos (c0) and sin (s0)
+  // there. At scaleX 1 it's a whole number of quarters, so (c0, s0) is (1,0), (0,1)...;
+  // other scaleX values land in between, which spreads each dot over scaleX px evenly.
   float q = mod(first + LINE_SHIFT * line + FRAME_SHIFT * phaseFrame, 4.0);
-  float c0 = q < 0.5 ? 1.0 : ((q > 1.5 && q < 2.5) ? -1.0 : 0.0);
-  float s0 = (q > 0.5 && q < 1.5) ? 1.0 : (q > 2.5 ? -1.0 : 0.0);
+  float c0 = cos(q * 1.5707963);
+  float s0 = sin(q * 1.5707963);
 
   // Encoding R'G'B' into the composite signal is a dot product with a vector that
   // depends on the phase. Brightness Y plus colour on the subcarrier:
@@ -110,11 +132,11 @@ void main() {
   vec3 enc2 = (toY - p) * onPicture;
   vec3 enc3 = (toY - r) * onPicture;
 
-  // Taps are scaleX px apart, starting from this pixel (not the cell), so the brightness
-  // keeps full resolution. scaleX 1: texel centres. scaleX 2: halfway between two
-  // texels, so linear filtering averages both (a 2 px box filter for free; without it
-  // 1 px lines would turn into combs).
-  float u  = (x + (0.5 - chromaDelay - float(TAPS)) * scaleX) / resolution.x;
+  // Taps are scaleX px apart, starting from this pixel, so the brightness keeps full
+  // resolution. scaleX 1: texel centres. scaleX 2: halfway between two texels, so
+  // linear filtering averages both (a 2 px box filter for free; without it 1 px lines
+  // would turn into combs). In between: a mix of both.
+  float u  = (px + (0.5 - chromaDelay - float(TAPS)) * scaleX) / resolution.x;
   float du = scaleX / resolution.x;
 
   float y = 0.0;    // brightness
@@ -138,12 +160,16 @@ void main() {
   }
 
   // Back from the rotated sums to the two colour components (quadrature demodulation).
-  // c0 or s0 is zero, so each sum is normalised by its own taps' weights.
-  float a = (c0 * ev - s0 * od) / (c0 != 0.0 ? chromaSumEven : chromaSumOdd);   // cos part
-  float b = (s0 * ev + c0 * od) / (c0 != 0.0 ? chromaSumOdd : chromaSumEven);   // sin part
+  // Each sum is normalised by its own taps' weights.
+  float evn = ev / chromaSumEven;
+  float odn = od / chromaSumOdd;
+  float a = c0 * evn - s0 * odn;   // cos part
+  float b = s0 * evn + c0 * odn;   // sin part
 
-  y += noise * (hash(vec3(x, line, noiseSeed)) - 0.5);
-  a += noise * 0.7 * (hash(vec3(line, x, noiseSeed + 11.0)) - 0.5);
+  // RF snow: band-limited, so it streaks sideways; the colour snow is coarser
+  y += noise * valueNoise(x, noiseSize, vec2(line, noiseSeed));
+  a += chromaNoise * valueNoise(x, 2.0 * noiseSize, vec2(line, noiseSeed + 11.0));
+  b += chromaNoise * valueNoise(x, 2.0 * noiseSize, vec2(line, noiseSeed + 23.0));
 
   // Hue error: rotate the colour
   float ra = a * hueRotation.x - b * hueRotation.y;

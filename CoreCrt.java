@@ -50,20 +50,26 @@ public class CoreCrt {
   public final Setting enabled     = add("enabled",     1,     0,    1,    1,     "",    "Effect on/off");
   public final Setting pal         = add("pal",         1,     0,    1,    1,     "",    "1 = PAL (fine dots), 0 = NTSC (coarse checkerboard)");
   public final Setting taps        = add("taps",        6,     2,    MAX_TAPS, 1, "",    "Filter width. Reads per pixel = 2 x taps + 1. The speed knob");
-  public final Setting scaleX      = add("scaleX",      1,     1,    2,    1,     "px",  "Screen px per signal sample: 2 = dots twice as wide, same cost");
+  public final Setting scaleX      = add("scaleX",      1,     1,    2,    0.1f,  "px",  "Screen px per signal sample: 2 = dots twice as wide, same cost");
   public final Setting chromaBlur  = add("chromaBlur",  3,     0.5f, 5,    0.25f, "smp", "Colour bleed width, samples (x scaleX = px; at most taps / 2)");
   public final Setting chromaDelay = add("chromaDelay", 2,     0,    8,    1,     "smp", "Colour shifted right of edges, samples (x scaleX = px; at most taps - 2)");
   public final Setting leak        = add("leak",        0.10f, 0,    0.4f, 0.02f, "",    "Dot crawl strength. Higher is also sharper");
+  public final Setting ringing     = add("ringing",     0,     0,    1.5f, 0.05f, "",    "Sharpening halo: bright/dark echo beside edges");
+  public final Setting ringWidth   = add("ringWidth",   1,     1,    4,    1,     "smp", "Halo distance from the edge (at most taps - chromaDelay - 2)");
   public final Setting chromaGain  = add("chromaGain",  1,     0,    2,    0.05f, "",    "Saturation");
   public final Setting hue         = add("hue",         0,     -30,  30,   1,     "deg", "Tint");
   public final Setting nonlin      = add("nonlin",      0.05f, 0,    0.2f, 0.01f, "",    "Hue and saturation error that depends on brightness");
-  public final Setting noise       = add("noise",       0.01f, 0,    0.1f, 0.002f, "",   "RF snow");
+  public final Setting noise       = add("noise",       0.01f, 0,    0.1f, 0.002f, "",   "RF snow, brightness");
+  public final Setting noiseSize   = add("noiseSize",   1,     1,    8,    0.5f,  "px",  "How long the snow streaks are sideways");
+  public final Setting chromaNoise = add("chromaNoise", 0.005f, 0,   0.1f, 0.002f, "",   "RF snow, colour (twice as coarse)");
   public final Setting clipHi      = add("clipHi",      1.30f, 1,    1.6f, 0.02f, "",    "Limits bright saturated yellow and cyan");
   public final Setting bounce      = add("bounce",      0,     0,    3,    0.1f,  "px",  "Picture jitters up and down, a new random offset every frame");
   public final Setting interlace   = add("interlace",   0,     0,    1,    0.1f,  "",    "Picture moves +/- 1/4 line every other frame (25 Hz)");
   public final Setting hum         = add("hum",         0,     0,    6,    0.25f, "px",  "Picture drifts slowly up and down (mains hum)");
   public final Setting humSpeed    = add("humSpeed",    0.3f,  0.1f, 1,    0.05f, "Hz",  "Speed of the hum drift");
   public final Setting jump        = add("jump",        0,     0,    10,   0.5f,  "/min", "Picture jumps 1-2 lines and settles, this often (on average)");
+  public final Setting lineJitter  = add("lineJitter",  0,     0,    2,    0.1f,  "px",  "Each scan line wobbles sideways (line sync error)");
+  public final Setting jitterLines = add("jitterLines", 1,     1,    16,   1,     "lines", "1 = fine fuzz, higher = smooth waves");
 
   /** Frames a sync jump takes to settle. */
   static final int JUMP_FRAMES = 6;
@@ -123,6 +129,7 @@ public class CoreCrt {
     // beyond the delay.
     if (s == chromaBlur) return Math.min(s.max, Math.round(taps.value) / 2.0f);
     if (s == chromaDelay) return Math.min(s.max, Math.round(taps.value) - 2);
+    if (s == ringWidth) return Math.min(s.max, ringRoom());
     return s.max;
   }
 
@@ -176,10 +183,6 @@ public class CoreCrt {
     return (h >>> 8) / 16777216.0f;
   }
 
-  public float pxPerSample() {
-    return Math.round(scaleX.value);
-  }
-
   // --- filter weights for the shader (arrays of 2 * taps + 1, tap `taps` is the centre) ---
 
   /** Gaussian colour filter weights. */
@@ -200,21 +203,46 @@ public class CoreCrt {
   }
 
   /**
-   * Brightness filter weights. The [1,2,2,2,1]/8 kernel removes the subcarrier
+   * Brightness filter weights. The [1,2,2,2,1]/8 kernel ("trap") removes the subcarrier
    * completely (any 4 neighbouring samples of it add up to 0); `leak` mixes some of
    * the unfiltered pixel back in, which brings back dot crawl and sharpness.
    * The taps are centred on the colour taps' centre + chromaDelay, i.e. this pixel.
+   *
+   * `ringing` is the set's peaking (sharpening) filter: the trap, plus `ringing` times
+   * (the trap minus the trap moved ringWidth samples left and right). Edges get a bright
+   * and a dark echo ringWidth samples away. The added part sums to 0 (flat areas keep
+   * their brightness), and it's built from whole traps, so it adds no subcarrier:
+   * dot crawl stays as `leak` sets it.
    */
   public void lumaWeights(float[] out) {
     int n = tapCount();
     int centre = n + Math.round(chromaDelay.value);
     float keep = 1 - leak.value;
     for (int i = 0; i < 2 * n + 1; i++) out[i] = 0;
-    out[centre - 2] = keep * 1 / 8f;
-    out[centre - 1] = keep * 2 / 8f;
-    out[centre]     = keep * 2 / 8f + leak.value;
-    out[centre + 1] = keep * 2 / 8f;
-    out[centre + 2] = keep * 1 / 8f;
+    addTrap(out, centre, keep);
+    out[centre] += leak.value;
+
+    // Fewer taps than ringWidth needs: as far as they reach (none if ringRoom() is 0)
+    int r = Math.min(Math.round(ringWidth.value), ringRoom());
+    if (r > 0) {
+      float amount = keep * ringing.value;
+      addTrap(out, centre, amount);
+      addTrap(out, centre - r, -amount / 2);
+      addTrap(out, centre + r, -amount / 2);
+    }
+  }
+
+  private void addTrap(float[] out, int centre, float amount) {
+    out[centre - 2] += amount * 1 / 8f;
+    out[centre - 1] += amount * 2 / 8f;
+    out[centre]     += amount * 2 / 8f;
+    out[centre + 1] += amount * 2 / 8f;
+    out[centre + 2] += amount * 1 / 8f;
+  }
+
+  /** How far the halo can sit with these taps: the trap moved right must still fit. */
+  private int ringRoom() {
+    return Math.max(0, tapCount() - Math.round(chromaDelay.value) - 2);
   }
 
   // --- internals ---

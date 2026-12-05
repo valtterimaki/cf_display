@@ -75,13 +75,17 @@ void setCrtUniforms() {
   crtShader.set("chromaSumOdd", crt.weightSum(crtChromaWeights, 1));
   crtShader.set("lumaWeight", crtLumaWeights);
   crtShader.set("chromaDelay", crt.chromaDelay.value);
-  crtShader.set("scaleX", crt.pxPerSample());
+  crtShader.set("scaleX", crt.scaleX.value);
+  crtShader.set("lineJitter", crt.lineJitter.value);
+  crtShader.set("jitterLines", crt.jitterLines.value);
   crtShader.set("chromaGain", crt.chromaGain.value);
   float hue = radians(crt.hue.value);
   crtShader.set("hueRotation", cos(hue), sin(hue));
   crtShader.set("nonlin", crt.nonlin.value);
   crtShader.set("clipHi", crt.clipHi.value);
   crtShader.set("noise", crt.noise.value);
+  crtShader.set("noiseSize", crt.noiseSize.value);
+  crtShader.set("chromaNoise", crt.chromaNoise.value);
 }
 
 // --- panel ---
