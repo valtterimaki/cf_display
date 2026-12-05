@@ -39,7 +39,7 @@ Last updated 2026-12-05. "?" = not known.
 - Logs: journald is persistent (`Storage=persistent` in
   `/etc/systemd/journald.conf.d/persistent.conf`, set 2026-12-05), so
   `journalctl -b -1` shows the boot before this one. `SyncIntervalSec=15s` in the same
-  file (so the last lines before a crash reach the SD card): **not yet applied**.
+  file (so the last lines before a crash reach the SD card), applied 2026-12-06.
 
 ### Processing
 
@@ -182,6 +182,9 @@ Day to day, over SSH:
 - 2026-12-06: Added the `cf-health` line to `run-pi.sh` and `SyncIntervalSec=15s` to the
   install steps, to catch the next reboot. Plan: leave it untouched overnight, then read
   `journalctl --list-boots` and `journalctl -b -1 -t cf-health`.
+- 2026-12-06 00:14: Applied `SyncIntervalSec=15s`, restarted `run-pi.sh`. Health logging
+  works: `temp=47.2'C throttled=0x0 supply=5.12952000V mem_avail=3101MB load=1.45`.
+  Overnight test started.
 
 ## To do
 
