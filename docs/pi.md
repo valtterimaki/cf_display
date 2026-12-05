@@ -1,6 +1,29 @@
 # Raspberry Pi
 
-Step 8 of [PLAN.md](../PLAN.md). **Not done yet**: the Pi has no OS installed.
+Step 8 of [PLAN.md](../PLAN.md). In progress on a **Pi 5** (the to-do list below was
+written for a 3B and is partly out of date).
+
+Keep "Current state" and "Log" up to date in every session that touches the Pi (rule in
+[CLAUDE.md](../CLAUDE.md)).
+
+## Current state
+
+Several setup steps were done in earlier sessions without notes; filled in from the owner
+on 2026-12-05. Unknown items are marked "?".
+
+- Board: Raspberry Pi 5, with a cooler (fan spins briefly at boot)
+- Power: official 27 W USB-C supply (5 V / 5 A)
+- OS: Raspberry Pi OS Lite (version ?); X11 / display setup ?
+- Repo: `~/cf_display` (username ?)
+- Processing: install path and version ?
+- Start: by hand, from a terminal (exact command ?). No autostart, no auto-update yet.
+- Screen blanking: probably still on (display went dark once)
+
+## Log
+
+- 2026-12-05: Started this record. Owner saw the display go dark and the sketch apparently
+  gone while away; unclear if crash, reboot or screen blanking. To check: `uptime`,
+  `vcgencmd get_throttled`.
 
 ## To do
 

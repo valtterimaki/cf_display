@@ -4,7 +4,7 @@ Guidance for Claude Code sessions working in this repo.
 
 ## Project
 
-cf_display is a desk info display: Raspberry Pi (3B, maybe newer later) + 720×720 screen,
+cf_display is a desk info display: Raspberry Pi 5 (was planned for a 3B) + 720×720 screen,
 running a Processing 4 (Java) sketch that starts on boot. The owner is a hobbyist coder:
 code stays easy to read ([CODING_STANDARDS.md](CODING_STANDARDS.md)).
 
@@ -149,9 +149,22 @@ CoreScheduler ──▶ current screen: INTRO → MAIN → OUTRO → DONE ──
 - Git: LF line endings (`.gitattributes`). Never commit or push on your own: only when
   the owner asks. One commit per finished step.
 
+## Work on the Pi gets written down
+
+Claude can't see the Pi. [docs/pi.md](docs/pi.md) is the only record of its real state, so:
+
+- Anything done on the Pi in a session (installs, settings, files outside the repo, services,
+  autostart, fixes, findings like crashes, temperatures, measurements) goes into
+  docs/pi.md **in the same session**, before the work is called done: update
+  "Current state" and add a dated line to "Log".
+- That includes steps the owner runs on the Pi from Claude's instructions, and anything
+  the owner mentions having done there earlier.
+- If the record and the Pi might disagree, ask the owner to run a command and paste the
+  output rather than guessing.
+
 ## Status
 
-Steps 0–7 and 9 of PLAN.md are done; step 8 (Raspberry Pi) is not ([docs/pi.md](docs/pi.md)).
+Steps 0–7 and 9 of PLAN.md are done; step 8 (Raspberry Pi) is in progress ([docs/pi.md](docs/pi.md)).
 The final screen flow structure is in (home, visits, rotation, timer, sleep/wake, browsing),
 with placeholder content. All open items are listed in [PLAN.md §5 Open issues](PLAN.md).
 
