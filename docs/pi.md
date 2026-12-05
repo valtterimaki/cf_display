@@ -36,9 +36,9 @@ Last updated 2026-12-05. "?" = not known.
 - **Pi 5 only:** `/etc/X11/xorg.conf.d/99-vc4.conf`: an `OutputClass` with
   `MatchDriver "vc4"`, `Driver "modesetting"`, `Option "PrimaryGPU" "true"`. Without it X
   fails with "Cannot run in framebuffer mode".
-- Logs: journald keeps only the current boot, so what happened before a reboot is lost.
-  (Fix, not yet applied: `Storage=persistent` in
-  `/etc/systemd/journald.conf.d/persistent.conf`.)
+- Logs: journald is persistent (`Storage=persistent` in
+  `/etc/systemd/journald.conf.d/persistent.conf`, set 2026-12-05), so
+  `journalctl -b -1` shows the boot before this one.
 
 ### Processing
 
@@ -59,21 +59,27 @@ Last updated 2026-12-05. "?" = not known.
 
 ### How it runs now
 
-By hand: log in (SSH or console), run `startx -- -nocursor`. `~/.xinitrc`:
+Starts on its own at boot (installed 2026-12-05, see below). Files on the Pi:
 
-```sh
-xrandr --newmode "720x720_50" 36.80 720 820 900 976 720 738 742 754 -hsync +vsync
-xrandr --addmode HDMI-1 "720x720_50"
-xrandr --output HDMI-1 --mode "720x720_50"
-export JAVA_TOOL_OPTIONS="-Djogamp.common.utils.locks.Lock.timeout=60000"
-exec /home/fossa/processing/Processing/bin/Processing cli --sketch=$HOME/cf_display --run
-```
-
-- When the sketch ends, X ends too (back to the console).
+- Console auto-login on tty1 (`raspi-config nonint do_boot_behaviour B2`)
+- `~/.bash_profile`:
+  ```sh
+  [ -f ~/.profile ] && . ~/.profile
+  if [ -z "$DISPLAY" ] && [ "$(tty)" = /dev/tty1 ]; then
+    exec startx -- -nocursor
+  fi
+  ```
+- `~/.xinitrc`:
+  ```sh
+  xrandr --newmode "720x720_50" 36.80  720 820 900 976  720 738 742 754  -hsync +vsync
+  xrandr --addmode HDMI-1 "720x720_50"
+  xrandr --output HDMI-1 --mode "720x720_50"
+  export JAVA_TOOL_OPTIONS="-Djogamp.common.utils.locks.Lock.timeout=60000"
+  exec $HOME/cf_display/scripts/run-pi.sh
+  ```
 - The JOGL lock timeout is a workaround, see the findings below.
-- No autostart, no auto-update, no `~/.bash_profile`. Screen blanking is probably still on.
 
-### Autostart and auto-update (written, not yet installed)
+### Autostart and auto-update
 
 [scripts/run-pi.sh](../scripts/run-pi.sh) keeps the sketch running and updates it:
 
@@ -89,7 +95,7 @@ exec /home/fossa/processing/Processing/bin/Processing cli --sketch=$HOME/cf_disp
   each boot. Read it over SSH with `tail -f ~/cf_display.log`.
 - Changes to `run-pi.sh` itself take effect after a reboot (or `pkill -f run-pi.sh`).
 
-To install, run on the Pi (once):
+To install on a fresh Pi (done on this one 2026-12-05):
 
 ```bash
 cd ~/cf_display && git pull
@@ -129,14 +135,15 @@ Day to day, over SSH:
 - `setup()` (`loadAssets`: fonts, char font) took over 5 s on the 3B. That hit JOGL's
   lock timeout ("Waited 5000ms") and the sketch hung idle. The timeout property in
   `.xinitrc` works around it. **Real fix:** load assets in a background thread, then
-  drop the property. Not known yet if the Pi 5 needs it.
+  drop the property. On the Pi 5 assets load in **824 ms**, so it is probably not needed
+  there any more (not tested without it).
 - Dev tools over SSH (use `DISPLAY=:0`): `xdotool key c` sends keys to the sketch,
   `scrot` takes a screenshot, `glxinfo -B` shows the GL renderer, `xrandr` shows modes.
 
 ### Not confirmed yet
 
-- On the Pi 5: X starts, and the fonts and `HDMI-1` fixes are applied, but a sketch run is
-  **not yet confirmed**. No Pi 5 fps numbers. `glxinfo` renderer not checked.
+- Auto-update after a push (fetch → restart) not yet seen working.
+- No Pi 5 fps numbers. `glxinfo` renderer not checked.
 - Why the Pi once seemed to go dark / restart (see Log).
 
 ## Log
@@ -151,15 +158,20 @@ Day to day, over SSH:
   flags reset on boot, so this doesn't show whether the earlier event was undervoltage.
   Only one boot in the journal, so there are no logs from before.
 - 2026-12-05: Wrote `scripts/run-pi.sh` (autostart, blanking off, crash restart, pull and
-  restart only on a new commit) and the install steps above. **Not installed on the Pi yet.**
+  restart only on a new commit) and the install steps above.
+- 2026-12-05: Installed it (steps 1–6 above, persistent journal included) and rebooted.
+  The sketch started on its own: first sketch run confirmed on the Pi 5, assets loaded in
+  824 ms, self-checks ok, reached the home screen. Auto-update not tested yet.
 
 ## To do
 
-- [ ] Confirm the sketch runs on the Pi 5; check `glxinfo -B` renderer
+- [x] Confirm the sketch runs on the Pi 5
+- [ ] Check `glxinfo -B` renderer on the Pi 5
 - [ ] Measure FPS per screen with the debug view, with the CRT on; then the CRT taps 2/4/6 ([crt.md](crt.md#pi-3b))
 - [ ] Measure video decode time (budget 33 ms at 30 fps) and character block draw time on the Pi 5
 - [ ] Load assets in a background thread, then drop the JOGL lock timeout from `.xinitrc`
-- [ ] Install the autostart and auto-update on the Pi (steps above), including the persistent journal; then confirm a push shows up on the screen within ~1–2 min
+- [x] Install the autostart and auto-update on the Pi, with the persistent journal
+- [ ] Confirm a push shows up on the screen within ~1–2 min
 - [ ] Write `scripts/pi-setup.md` (step-by-step install notes, from the state above)
 - [ ] Pi `data/config.json`: `"hardware": "pi"`, `"fullscreen": true`, `"debug": false`, `"fakeTime": ""`, real calendar links
 - [ ] Check how long the first calendar parse takes (about 0.6 s on the Mac)
