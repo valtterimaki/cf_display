@@ -50,14 +50,23 @@ public class CoreCrt {
   public final Setting enabled     = add("enabled",     1,     0,    1,    1,     "",    "Effect on/off");
   public final Setting pal         = add("pal",         1,     0,    1,    1,     "",    "1 = PAL (fine dots), 0 = NTSC (coarse checkerboard)");
   public final Setting taps        = add("taps",        6,     2,    MAX_TAPS, 1, "",    "Filter width. Reads per pixel = 2 x taps + 1. The speed knob");
-  public final Setting chromaBlur  = add("chromaBlur",  3,     0.5f, 5,    0.25f, "px",  "Colour bleed width (at most taps / 2)");
-  public final Setting chromaDelay = add("chromaDelay", 2,     0,    8,    1,     "px",  "Colour shifted right of edges (at most taps - 2)");
+  public final Setting scaleX      = add("scaleX",      1,     1,    2,    1,     "px",  "Screen px per signal sample: 2 = dots twice as wide, same cost");
+  public final Setting chromaBlur  = add("chromaBlur",  3,     0.5f, 5,    0.25f, "smp", "Colour bleed width, samples (x scaleX = px; at most taps / 2)");
+  public final Setting chromaDelay = add("chromaDelay", 2,     0,    8,    1,     "smp", "Colour shifted right of edges, samples (x scaleX = px; at most taps - 2)");
   public final Setting leak        = add("leak",        0.10f, 0,    0.4f, 0.02f, "",    "Dot crawl strength. Higher is also sharper");
   public final Setting chromaGain  = add("chromaGain",  1,     0,    2,    0.05f, "",    "Saturation");
   public final Setting hue         = add("hue",         0,     -30,  30,   1,     "deg", "Tint");
   public final Setting nonlin      = add("nonlin",      0.05f, 0,    0.2f, 0.01f, "",    "Hue and saturation error that depends on brightness");
   public final Setting noise       = add("noise",       0.01f, 0,    0.1f, 0.002f, "",   "RF snow");
   public final Setting clipHi      = add("clipHi",      1.30f, 1,    1.6f, 0.02f, "",    "Limits bright saturated yellow and cyan");
+  public final Setting bounce      = add("bounce",      0,     0,    3,    0.1f,  "px",  "Picture jitters up and down, a new random offset every frame");
+  public final Setting interlace   = add("interlace",   0,     0,    1,    0.1f,  "",    "Picture moves +/- 1/4 line every other frame (25 Hz)");
+  public final Setting hum         = add("hum",         0,     0,    6,    0.25f, "px",  "Picture drifts slowly up and down (mains hum)");
+  public final Setting humSpeed    = add("humSpeed",    0.3f,  0.1f, 1,    0.05f, "Hz",  "Speed of the hum drift");
+  public final Setting jump        = add("jump",        0,     0,    10,   0.5f,  "/min", "Picture jumps 1-2 lines and settles, this often (on average)");
+
+  /** Frames a sync jump takes to settle. */
+  static final int JUMP_FRAMES = 6;
 
   private final File file;
 
@@ -127,6 +136,48 @@ public class CoreCrt {
 
   public boolean isPal() {
     return pal.value > 0.5f;
+  }
+
+  // --- vertical motion ---
+
+  /**
+   * How far the whole picture is moved vertically in this frame, px. All parts add up.
+   * Random parts come from the frame number (not random()), so capture runs repeat exactly.
+   */
+  public float yOffset(int frame, float fps) {
+    float offset = bounce.value * (2 * hash(frame, 1) - 1);
+    // Symmetric, so both fields are equally sharp (0 and +1/2 would make every other frame soft)
+    offset += interlace.value * (frame % 2 == 0 ? 0.25f : -0.25f);
+    offset += hum.value * (float) Math.sin(2 * Math.PI * humSpeed.value * frame / fps);
+
+    // A jump starts in a frame with chance jump/min per frame. Looks back JUMP_FRAMES
+    // frames for one that started recently; it shrinks back to 0 over those frames.
+    float chance = jump.value / (60 * fps);
+    for (int ago = 0; ago < JUMP_FRAMES; ago++) {
+      int start = frame - ago;
+      if (hash(start, 2) < chance) {
+        float lines = hash(start, 3) < 0.5f ? 1 : 2;
+        float sign = hash(start, 4) < 0.5f ? -1 : 1;
+        offset += sign * lines * (1 - ago / (float) JUMP_FRAMES);
+        break;
+      }
+    }
+    return offset;
+  }
+
+  /** A repeatable random number 0..1 from a frame number; `salt` gives independent streams. */
+  static float hash(int frame, int salt) {
+    int h = frame * 0x9E3779B1 + salt * 0x85EBCA77;
+    h ^= h >>> 15;
+    h *= 0x2C1B3C6D;
+    h ^= h >>> 12;
+    h *= 0x297A2D39;
+    h ^= h >>> 15;
+    return (h >>> 8) / 16777216.0f;
+  }
+
+  public float pxPerSample() {
+    return Math.round(scaleX.value);
   }
 
   // --- filter weights for the shader (arrays of 2 * taps + 1, tap `taps` is the centre) ---

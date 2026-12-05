@@ -40,6 +40,7 @@ void drawCrt() {
   // Every frame: these change each frame. The rest stay set in the shader program.
   crtShader.set("phaseFrame", (float) (frameCount % 4));
   crtShader.set("noiseSeed", (float) (frameCount % 1000));
+  crtShader.set("yOffset", crt.yOffset(frameCount, FRAME_RATE));
 
   filter(crtShader);
 }
@@ -74,6 +75,7 @@ void setCrtUniforms() {
   crtShader.set("chromaSumOdd", crt.weightSum(crtChromaWeights, 1));
   crtShader.set("lumaWeight", crtLumaWeights);
   crtShader.set("chromaDelay", crt.chromaDelay.value);
+  crtShader.set("scaleX", crt.pxPerSample());
   crtShader.set("chromaGain", crt.chromaGain.value);
   float hue = radians(crt.hue.value);
   crtShader.set("hueRotation", cos(hue), sin(hue));

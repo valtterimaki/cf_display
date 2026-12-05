@@ -9,5 +9,11 @@
   "chromaBlur": 1.25,
   "hue": 0,
   "pal": 1,
-  "enabled": 1
+  "enabled": 1,
+  "scaleX": 1,
+  "bounce": 0,
+  "interlace": 0,
+  "hum": 0,
+  "humSpeed": 0.3,
+  "jump": 0
 }

@@ -337,6 +337,8 @@ them when done. Details can live in a topic doc, linked from here.
 - **Analog light sensors:** ADC or I²C sensor (user will decide).
 - **Sleep mode** behaviour and whether the display backlight can be controlled.
 - **CRT shader** performance on the Pi 3B ([docs/crt.md](docs/crt.md) has the steps).
+- **CRT: dirtier look, batch 2 and later** (line jitter, ringing, coarser noise, ghosting...):
+  list in [docs/crt.md](docs/crt.md#later). Batch 1 (motion, scaleX) is in, to be tuned on the Pi at 50 Hz.
 - **Pi model:** 3B unless performance forces an upgrade.
 - **Scheduler rules** beyond simple cycling.
 - **Button → action mapping.**

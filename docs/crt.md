@@ -3,7 +3,8 @@
 Every finished frame is encoded into an analogue PAL (or NTSC) composite TV signal and
 decoded again, one pixel row per scan line. Colour bleed, colour shifted right of
 edges, dot crawl and rainbow cross-colour come out of the signal itself; nothing is
-drawn on top (no scanlines, masks, curvature or glow).
+drawn on top (no scanlines, masks, curvature or glow). The whole picture can also move
+vertically (bounce, interlace, hum, sync jumps), as on a real set.
 
 ## Files
 
@@ -27,17 +28,60 @@ Over SSH: edit `data/crt.json`, restart the sketch. `"enabled": 0` turns it off 
 | `enabled` | on/off |
 | `pal` | 1 = PAL (fine dots), 0 = NTSC (coarse checkerboard) |
 | `taps` | filter width. **Texture reads per pixel = 2 × taps + 1: the speed knob** |
-| `chromaBlur` | colour bleed width, px (at most taps / 2) |
-| `chromaDelay` | colour shifted right of edges, px (at most taps − 2) |
+| `scaleX` | screen px per signal sample, 1 or 2. 2 = dots twice as wide, blur and delay reach twice as far, same cost |
+| `chromaBlur` | colour bleed width, samples (at most taps / 2). Screen px = value × scaleX |
+| `chromaDelay` | colour shifted right of edges, samples (at most taps − 2). Screen px = value × scaleX |
 | `leak` | dot crawl strength; higher is also sharper |
 | `chromaGain` | saturation |
 | `hue` | tint, degrees |
 | `nonlin` | brightness-dependent hue/saturation error |
 | `noise` | RF snow |
 | `clipHi` | limits bright saturated yellow/cyan |
+| `bounce` | px: the picture jitters up and down, a new random offset every frame |
+| `interlace` | 0–1: the picture moves ±¼ line every other frame (25 Hz fields at 50 fps) |
+| `hum` | px: slow sine drift up and down (mains hum) |
+| `humSpeed` | Hz: speed of the hum drift |
+| `jump` | per minute, on average: the picture jumps 1–2 lines and settles over 6 frames |
 
 `taps` and `pal` recompile the shader (they are loop bounds and `#if`s in GLSL ES 1.00);
 the rest are uniforms. Limits that depend on `taps` show as "(max …)" in the panel.
+
+All of these are 0 (or 1 for `scaleX`) by default: the picture is then pixel-identical
+to the effect before they existed.
+
+## Vertical motion
+
+`CoreCrt.yOffset()` adds the four motion parts into one offset in px, once per frame;
+the shader gets it as one uniform. The shader moves both the picture and the scan line
+numbering (whole lines), so the dot pattern moves with the picture instead of staying
+on the screen's rows. Rows that come from outside the picture are black (overscan), with
+the snow still on them.
+
+The random parts come from the frame number, not `random()`, so capture runs repeat.
+`interlace` is symmetric (±¼ line, not 0 and +½): with linear filtering 0/+½ would make
+every other frame soft and the picture would pulse.
+
+Timing effects (bounce, interlace, dot crawl) can't be judged on a 60 Hz monitor at
+50 fps: tune them on the Pi's display at 50 Hz.
+
+## scaleX
+
+The taps sit `scaleX` px apart, and each `scaleX`-px cell of a row shares one subcarrier
+phase. Encoding and decoding use the same phase labels, so the 4fsc trick (below) still
+holds. The taps start from the pixel itself, not its cell, so brightness keeps full
+resolution, but everything the filters do reaches `scaleX` times further: the picture is
+softer and the colour smears further. Retune `leak` and `chromaBlur` after switching.
+
+Aliasing: with taps 2 px apart a pixel would only see every second source pixel, and
+1 px lines would turn into combs. So at `scaleX` 2 each tap reads halfway between two
+texels and linear filtering averages them: a 2 px box filter with no extra reads. (This
+also shifts the picture ½ px right.) 3 or more would need more reads or a smaller source.
+
+**Texture filtering:** `filter()` copies the screen into its own texture, which samples
+linearly. Processing's own screen texture is set to nearest, but the copy is made from
+the wrapper's default (linear) settings. Measured: an interlace offset of ¼ px changes
+pixels; with nearest filtering it would round to the same row and change nothing. The
+fractional motion and the scaleX 2 box filter depend on this.
 
 ## How it stays cheap
 
@@ -72,3 +116,20 @@ so expect `taps` 4–6 to be the range to try. Steps when the Pi runs:
 - Thin text smears (1 px strokes carry detail beyond the signal's bandwidth). That's the
   look. Text that must stay readable: thicker strokes, lower `chromaBlur`, higher `leak`.
 - Single colour on black barely bleeds sideways (little colour to smear); coloured edges do.
+
+## Later
+
+Ideas for a dirtier, bigger look, not built yet:
+
+- Batch 2: `lineJitter` (horizontal timebase jitter per line, no extra reads; also needs
+  black left/right edges, now the edge pixel repeats), `ringing` (negative lobes in the
+  brightness weights from Java, no shader cost), coarser/streakier noise (`noiseSize`,
+  mostly on the colour).
+- `scaleY` with a beam profile: undecided, it adds a scanline look this effect leaves out
+  on purpose. Plain repeated rows look like a low-res LCD and lose thin horizontal
+  strokes, so only with a beam profile and 2-row averaging.
+- Real ghosting: +1 read (echoes 10–50 px away don't fit in the tap weights).
+- Noise before decoding: one hash per tap, ~11 per pixel.
+- `scaleX` 3 or more: needs more reads or a downscaled source.
+- A `reception` slider: must multiply the individual sliders, not overwrite them.
+- Skipped: phosphor persistence and bloom (an extra pass or buffer).

@@ -43,12 +43,14 @@ uniform sampler2D texture;
 uniform vec2  resolution;
 uniform float phaseFrame;     // frameCount % 4: moves the dot pattern each frame (dot crawl)
 uniform float noiseSeed;
+uniform float yOffset;        // px, the whole picture moved vertically (bounce, interlace, hum, jumps)
+uniform float scaleX;         // 1 or 2: screen px per signal sample, so the dots are this wide
 
 uniform float chromaWeight[N];  // Gaussian colour filter, one weight per tap
 uniform float chromaSumEven;    // sum of the even taps' weights (for normalising)
 uniform float chromaSumOdd;     // sum of the odd taps' weights
 uniform float lumaWeight[N];    // brightness filter: [1,2,2,2,1]/8 subcarrier trap + leak
-uniform float chromaDelay;      // px, colour sits this far right of brightness
+uniform float chromaDelay;      // samples, colour sits this far right of brightness
 
 uniform float chromaGain;
 uniform vec2  hueRotation;      // cos and sin of the hue error
@@ -65,12 +67,20 @@ float hash(vec3 p) {
 }
 
 void main() {
-  float x    = floor(vertTexCoord.x * resolution.x);
-  float line = floor(vertTexCoord.y * resolution.y);
+  float x = floor(vertTexCoord.x * resolution.x);
 
-  // Taps run from `first` to first + 2*TAPS. The colour taps are centred
-  // chromaDelay px to the left, so colour lands to the right of edges.
-  float first = x - chromaDelay - float(TAPS);
+  // Vertical motion: the picture (and the scan line numbering with it, so the dot
+  // pattern moves along as on a real set) sits yOffset px further along.
+  // Rows that come from outside the picture are black, like a real set's overscan.
+  float py = vertTexCoord.y * resolution.y - yOffset;   // position in the picture, px
+  float line = floor(py);
+  float v = py / resolution.y;
+  float onPicture = step(0.0, py) * step(py, resolution.y);
+
+  // Taps run from `first` to first + 2*TAPS, in signal samples (scaleX px each).
+  // The colour taps are centred chromaDelay samples to the left, so colour lands to
+  // the right of edges. All pixels of one scaleX-wide cell share its phase labels.
+  float first = floor(x / scaleX) - chromaDelay - float(TAPS);
 
   // Phase of the first tap in quarter cycles, and the subcarrier's cos (c0)
   // and sin (s0) there: one of (1,0), (0,1), (-1,0), (0,-1).
@@ -94,13 +104,18 @@ void main() {
   // The 4 phases: (cos, sin) = (c0, s0), (-s0, c0), (-c0, -s0), (s0, -c0)
   vec3 p = s0 * onSin + c0 * onCos;
   vec3 r = c0 * onSin - s0 * onCos;
-  vec3 enc0 = toY + p;
-  vec3 enc1 = toY + r;
-  vec3 enc2 = toY - p;
-  vec3 enc3 = toY - r;
+  // Times onPicture: outside the picture the signal is 0 (black, only the snow is left)
+  vec3 enc0 = (toY + p) * onPicture;
+  vec3 enc1 = (toY + r) * onPicture;
+  vec3 enc2 = (toY - p) * onPicture;
+  vec3 enc3 = (toY - r) * onPicture;
 
-  float u  = (first + 0.5) / resolution.x;   // texel centre of the first tap
-  float du = 1.0 / resolution.x;
+  // Taps are scaleX px apart, starting from this pixel (not the cell), so the brightness
+  // keeps full resolution. scaleX 1: texel centres. scaleX 2: halfway between two
+  // texels, so linear filtering averages both (a 2 px box filter for free; without it
+  // 1 px lines would turn into combs).
+  float u  = (x + (0.5 - chromaDelay - float(TAPS)) * scaleX) / resolution.x;
+  float du = scaleX / resolution.x;
 
   float y = 0.0;    // brightness
   float ev = 0.0;   // colour from the even taps (phases 0 and 2)
@@ -110,7 +125,7 @@ void main() {
     int m = i - 4 * (i / 4);   // phase of this tap, a constant once unrolled
     vec3 enc = m == 0 ? enc0 : (m == 1 ? enc1 : (m == 2 ? enc2 : enc3));
 
-    vec3 rgb = texture2D(texture, vec2(u + float(i) * du, vertTexCoord.y)).rgb;
+    vec3 rgb = texture2D(texture, vec2(u + float(i) * du, v)).rgb;
     float c = dot(rgb, enc);
     c = min(c + nonlin * c * c, clipHi);   // amplifier nonlinearity, then clipping
 
