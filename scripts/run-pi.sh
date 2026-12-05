@@ -30,6 +30,11 @@ while true; do
 
   while kill -0 "$SKETCH" 2>/dev/null; do
     sleep "$CHECK_EVERY"
+    # Health line to the journal (kept across reboots): journalctl -b -1 -t cf-health
+    logger -t cf-health "$(vcgencmd measure_temp) $(vcgencmd get_throttled)" \
+      "supply=$(vcgencmd pmic_read_adc EXT5V_V | sed 's/.*=//')" \
+      "mem_avail=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)MB" \
+      "load=$(cut -d' ' -f1 /proc/loadavg)"
     git fetch -q 2>/dev/null || continue            # offline: try again later
     if [ "$(git rev-parse HEAD)" != "$(git rev-parse '@{u}')" ]; then
       say "new commit on GitHub, restarting"

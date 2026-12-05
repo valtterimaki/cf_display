@@ -38,7 +38,8 @@ Last updated 2026-12-05. "?" = not known.
   fails with "Cannot run in framebuffer mode".
 - Logs: journald is persistent (`Storage=persistent` in
   `/etc/systemd/journald.conf.d/persistent.conf`, set 2026-12-05), so
-  `journalctl -b -1` shows the boot before this one.
+  `journalctl -b -1` shows the boot before this one. `SyncIntervalSec=15s` in the same
+  file (so the last lines before a crash reach the SD card): **not yet applied**.
 
 ### Processing
 
@@ -93,6 +94,8 @@ Starts on its own at boot (installed 2026-12-05, see below). Files on the Pi:
 - If X or the script itself dies, tty1 logs in again and everything starts over.
 - Log: `~/cf_display.log` (the sketch's console output plus `[run-pi]` lines), overwritten at
   each boot. Read it over SSH with `tail -f ~/cf_display.log`.
+- Health: every 60 s a `cf-health` line goes to the journal (temperature, throttle flags,
+  supply voltage, free memory, load). After a reboot: `journalctl -b -1 -t cf-health`.
 - Changes to `run-pi.sh` itself take effect after a reboot (or `pkill -f run-pi.sh`).
 
 To install on a fresh Pi (done on this one 2026-12-05):
@@ -117,7 +120,7 @@ cat ~/.xinitrc
 
 # 4. Keep logs across reboots
 sudo mkdir -p /etc/systemd/journald.conf.d
-printf '[Journal]\nStorage=persistent\n' | sudo tee /etc/systemd/journald.conf.d/persistent.conf
+printf '[Journal]\nStorage=persistent\nSyncIntervalSec=15s\n' | sudo tee /etc/systemd/journald.conf.d/persistent.conf
 
 sudo reboot
 ```
@@ -142,7 +145,6 @@ Day to day, over SSH:
 
 ### Not confirmed yet
 
-- Auto-update after a push (fetch → restart) not yet seen working.
 - No Pi 5 fps numbers. `glxinfo` renderer not checked.
 - Why the Pi once seemed to go dark / restart (see Log).
 
@@ -161,7 +163,25 @@ Day to day, over SSH:
   restart only on a new commit) and the install steps above.
 - 2026-12-05: Installed it (steps 1–6 above, persistent journal included) and rebooted.
   The sketch started on its own: first sketch run confirmed on the Pi 5, assets loaded in
-  824 ms, self-checks ok, reached the home screen. Auto-update not tested yet.
+  824 ms, self-checks ok, reached the home screen.
+- 2026-12-05: Auto-update confirmed: pushed `32d6609`, the Pi restarted onto it at its next 60 s check
+  (stop + restart took 15 s). The pull at boot fails (`git pull failed, running the old
+  version`), most likely because Wi-Fi isn't up yet; harmless, the first fetch catches up.
+- 2026-12-05/06: Left running. Ran 20:32 → last log line 23:43:23, next boot 23:57:33, the
+  owner was handling the device around then. Previous boot's log just stops: no shutdown
+  messages, no "Power key", no undervoltage/thermal/OOM lines, so not the power button
+  and not a clean reboot: power cut or hard reset. systemd's hardware watchdog (1 min) is
+  on. Only one reboot in ~3.5 h. Suspects: touching it (loose USB-C or HDMI, static).
+  After boot: `throttled=0x0`, 48.3 °C running.
+- 2026-12-06: Wiggling USB-C and HDMI, tapping the case: no reset, so touching probably
+  wasn't it. Supply checks fine: `vcgencmd pmic_read_adc EXT5V_V` = 5.13 V;
+  `/proc/device-tree/chosen/power/` (read with `od -An -tx1`, `xxd` isn't installed):
+  `max_current` 5000 mA and `rpi_power_supply` vendor 0x2e8a = official supply recognised,
+  no SD or USB overcurrent, `power_reset` 0 (gives no reason). Next suspect: a freeze
+  (GPU/driver) that the 1 min watchdog turns into a reboot.
+- 2026-12-06: Added the `cf-health` line to `run-pi.sh` and `SyncIntervalSec=15s` to the
+  install steps, to catch the next reboot. Plan: leave it untouched overnight, then read
+  `journalctl --list-boots` and `journalctl -b -1 -t cf-health`.
 
 ## To do
 
@@ -171,7 +191,7 @@ Day to day, over SSH:
 - [ ] Measure video decode time (budget 33 ms at 30 fps) and character block draw time on the Pi 5
 - [ ] Load assets in a background thread, then drop the JOGL lock timeout from `.xinitrc`
 - [x] Install the autostart and auto-update on the Pi, with the persistent journal
-- [ ] Confirm a push shows up on the screen within ~1–2 min
+- [x] Confirm a push shows up on the screen within ~1–2 min
 - [ ] Write `scripts/pi-setup.md` (step-by-step install notes, from the state above)
 - [ ] Pi `data/config.json`: `"hardware": "pi"`, `"fullscreen": true`, `"debug": false`, `"fakeTime": ""`, real calendar links
 - [ ] Check how long the first calendar parse takes (about 0.6 s on the Mac)
