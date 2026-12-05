@@ -85,7 +85,6 @@ void setCrtUniforms() {
   crtShader.set("clipHi", crt.clipHi.value);
   crtShader.set("noise", crt.noise.value);
   crtShader.set("noiseSize", crt.noiseSize.value);
-  crtShader.set("chromaNoise", crt.chromaNoise.value);
 }
 
 // --- panel ---

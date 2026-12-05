@@ -4,7 +4,7 @@ Every finished frame is encoded into an analogue PAL (or NTSC) composite TV sign
 decoded again, one pixel row per scan line. Colour bleed, colour shifted right of
 edges, dot crawl and rainbow cross-colour come out of the signal itself; nothing is
 drawn on top (no scanlines, masks, curvature or glow). The whole picture can also move
-vertically (bounce, interlace, hum, sync jumps), its lines can wobble sideways, edges can
+vertically (bounce, interlace, sync jumps), its lines can wobble sideways, edges can
 ring and the snow streaks, as on a real set.
 
 ## Files
@@ -38,14 +38,11 @@ Over SSH: edit `data/crt.json`, restart the sketch. `"enabled": 0` turns it off 
 | `chromaGain` | saturation |
 | `hue` | tint, degrees |
 | `nonlin` | brightness-dependent hue/saturation error |
-| `noise` | RF snow, brightness |
+| `noise` | RF snow |
 | `noiseSize` | px: how long the snow streaks are sideways. 1 = one random value per pixel |
-| `chromaNoise` | RF snow, colour, twice as coarse as `noiseSize` |
 | `clipHi` | limits bright saturated yellow/cyan |
 | `bounce` | px: the picture jitters up and down, a new random offset every frame |
 | `interlace` | 0–1: the picture moves ±¼ line every other frame (25 Hz fields at 50 fps) |
-| `hum` | px: slow sine drift up and down (mains hum) |
-| `humSpeed` | Hz: speed of the hum drift |
 | `jump` | per minute, on average: the picture jumps 1–2 lines and settles over 6 frames |
 | `lineJitter` | px: each scan line wobbles sideways, new every frame (line sync error) |
 | `jitterLines` | lines: 1 = every line on its own (fine fuzz), higher = smooth waves |
@@ -54,13 +51,12 @@ Over SSH: edit `data/crt.json`, restart the sketch. `"enabled": 0` turns it off 
 the rest are uniforms. Limits that depend on `taps` show as "(max …)" in the panel.
 
 The motion, `scaleX`, ringing and jitter settings default to 0 (or 1): they then leave
-the picture as it was. One exception: before batch 2 the colour snow was `noise` × 0.7 on
-one colour component only, the other got none (an oversight). Now `chromaNoise` adds it
-to both; `data/crt.json` has it at half of `noise`, about the same amount of colour snow.
+the picture as it was. Snow is brightness only: colour snow was tried and had no
+noticeable effect, so it was removed (it cost 4 hashes per pixel).
 
 ## Vertical motion
 
-`CoreCrt.yOffset()` adds the four motion parts into one offset in px, once per frame;
+`CoreCrt.yOffset()` adds the three motion parts (bounce, interlace, jump) into one offset in px, once per frame;
 the shader gets it as one uniform. The shader moves both the picture and the scan line
 numbering (whole lines), so the dot pattern moves with the picture instead of staying
 on the screen's rows. Rows that come from outside the picture are black (overscan), with
@@ -112,11 +108,11 @@ the right: `ringWidth` ≤ taps − chromaDelay − 2. **At `taps` 5 and `chroma
 (2 reads per tap) to use it.
 
 **Snow** is band-limited like real RF noise: random values every `noiseSize` px along the
-line, blended smoothly in between, new per line and frame. The colour snow uses twice
-the size and goes on both colour components.
+line, blended smoothly in between, new per line and frame.
 
 Extra work per pixel, all arithmetic, no texture reads: 1 `cos` + 1 `sin` (phase),
-8 hashes (2 jitter, 2 brightness snow, 4 colour snow), 3 smoothsteps.
+4 hashes (2 jitter, 2 snow), 2 smoothsteps. Uniforms at 0 still cost this: the shader
+multiplies by 0 rather than skipping the work.
 
 **Texture filtering:** `filter()` copies the screen into its own texture, which samples
 linearly. Processing's own screen texture is set to nearest, but the copy is made from

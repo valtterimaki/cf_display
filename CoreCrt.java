@@ -59,14 +59,11 @@ public class CoreCrt {
   public final Setting chromaGain  = add("chromaGain",  1,     0,    2,    0.05f, "",    "Saturation");
   public final Setting hue         = add("hue",         0,     -30,  30,   1,     "deg", "Tint");
   public final Setting nonlin      = add("nonlin",      0.05f, 0,    0.2f, 0.01f, "",    "Hue and saturation error that depends on brightness");
-  public final Setting noise       = add("noise",       0.01f, 0,    0.1f, 0.002f, "",   "RF snow, brightness");
+  public final Setting noise       = add("noise",       0.01f, 0,    0.1f, 0.002f, "",   "RF snow");
   public final Setting noiseSize   = add("noiseSize",   1,     1,    8,    0.5f,  "px",  "How long the snow streaks are sideways");
-  public final Setting chromaNoise = add("chromaNoise", 0.005f, 0,   0.1f, 0.002f, "",   "RF snow, colour (twice as coarse)");
   public final Setting clipHi      = add("clipHi",      1.30f, 1,    1.6f, 0.02f, "",    "Limits bright saturated yellow and cyan");
   public final Setting bounce      = add("bounce",      0,     0,    3,    0.1f,  "px",  "Picture jitters up and down, a new random offset every frame");
   public final Setting interlace   = add("interlace",   0,     0,    1,    0.1f,  "",    "Picture moves +/- 1/4 line every other frame (25 Hz)");
-  public final Setting hum         = add("hum",         0,     0,    6,    0.25f, "px",  "Picture drifts slowly up and down (mains hum)");
-  public final Setting humSpeed    = add("humSpeed",    0.3f,  0.1f, 1,    0.05f, "Hz",  "Speed of the hum drift");
   public final Setting jump        = add("jump",        0,     0,    10,   0.5f,  "/min", "Picture jumps 1-2 lines and settles, this often (on average)");
   public final Setting lineJitter  = add("lineJitter",  0,     0,    2,    0.1f,  "px",  "Each scan line wobbles sideways (line sync error)");
   public final Setting jitterLines = add("jitterLines", 1,     1,    16,   1,     "lines", "1 = fine fuzz, higher = smooth waves");
@@ -155,7 +152,6 @@ public class CoreCrt {
     float offset = bounce.value * (2 * hash(frame, 1) - 1);
     // Symmetric, so both fields are equally sharp (0 and +1/2 would make every other frame soft)
     offset += interlace.value * (frame % 2 == 0 ? 0.25f : -0.25f);
-    offset += hum.value * (float) Math.sin(2 * Math.PI * humSpeed.value * frame / fps);
 
     // A jump starts in a frame with chance jump/min per frame. Looks back JUMP_FRAMES
     // frames for one that started recently; it shrinks back to 0 over those frames.

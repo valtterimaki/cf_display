@@ -44,7 +44,7 @@ uniform sampler2D texture;
 uniform vec2  resolution;
 uniform float phaseFrame;     // frameCount % 4: moves the dot pattern each frame (dot crawl)
 uniform float noiseSeed;
-uniform float yOffset;        // px, the whole picture moved vertically (bounce, interlace, hum, jumps)
+uniform float yOffset;        // px, the whole picture moved vertically (bounce, interlace, jumps)
 uniform float scaleX;         // 1-2: screen px per signal sample, so the dots are this wide
 uniform float lineJitter;     // px, sideways wobble of each scan line (line sync error)
 uniform float jitterLines;    // lines: 1 = every line on its own, higher = smooth waves
@@ -61,7 +61,6 @@ uniform float nonlin;
 uniform float clipHi;
 uniform float noise;          // brightness snow
 uniform float noiseSize;      // px, how long the snow streaks are sideways
-uniform float chromaNoise;    // colour snow, twice as coarse as the brightness snow
 
 varying vec4 vertTexCoord;
 
@@ -166,10 +165,8 @@ void main() {
   float a = c0 * evn - s0 * odn;   // cos part
   float b = s0 * evn + c0 * odn;   // sin part
 
-  // RF snow: band-limited, so it streaks sideways; the colour snow is coarser
+  // RF snow: band-limited, so it streaks sideways
   y += noise * valueNoise(x, noiseSize, vec2(line, noiseSeed));
-  a += chromaNoise * valueNoise(x, 2.0 * noiseSize, vec2(line, noiseSeed + 11.0));
-  b += chromaNoise * valueNoise(x, 2.0 * noiseSize, vec2(line, noiseSeed + 23.0));
 
   // Hue error: rotate the colour
   float ra = a * hueRotation.x - b * hueRotation.y;
