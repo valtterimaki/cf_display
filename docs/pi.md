@@ -1,46 +1,117 @@
 # Raspberry Pi
 
-Step 8 of [PLAN.md](../PLAN.md). In progress on a **Pi 5** (the to-do list below was
-written for a 3B and is partly out of date).
+Step 8 of [PLAN.md](../PLAN.md). In progress on a **Pi 5**. The 3B was tried first and was
+too slow.
 
 Keep "Current state" and "Log" up to date in every session that touches the Pi (rule in
-[CLAUDE.md](../CLAUDE.md)).
+[CLAUDE.md](../CLAUDE.md)). Claude can't see the Pi, so this file is the only record.
 
 ## Current state
 
-Several setup steps were done in earlier sessions without notes; filled in from the owner
-on 2026-12-05. Unknown items are marked "?".
+Last updated 2026-12-05. "?" = not known.
 
-- Board: Raspberry Pi 5, with a cooler (fan spins briefly at boot)
-- Power: official 27 W USB-C supply (5 V / 5 A)
-- OS: Raspberry Pi OS Lite (version ?); X11 / display setup ?
-- Repo: `~/cf_display` (username ?)
-- Processing: install path and version ?
-- Start: by hand, from a terminal (exact command ?). No autostart, no auto-update yet.
-- Screen blanking: probably still on (display went dark once)
+### Hardware
+
+- Raspberry Pi 5, 4 GB, with a cooler (the fan spins briefly at boot, then stays off
+  until about 50 °C; 26.8 °C idle). Official 27 W USB-C supply (5 V / 5 A).
+- Screen: 720×720 over HDMI0. Its native mode is only 720x720@59.79 (44.0 MHz;
+  h 720/100/80/76, v 720/18/4/12). A custom **50 Hz** mode with the same timings and a
+  36.80 MHz pixel clock works (tested on the 3B, picture OK) and matches `FRAME_RATE = 50`.
+- Naming: the kernel (`kmsprint`) calls the output `HDMI-A-1`; X / `xrandr` calls it
+  `HDMI-1`. Use `HDMI-1` in xrandr.
+- The 3B numbers that made us move: ~15 fps, draw 39 ms, video decode 10.1 ms,
+  blocks 0.0 ms (CRT on, taps 5).
+
+### OS
+
+- Raspberry Pi OS Lite 64-bit, Debian 13 (trixie), kernel 6.18 (`rpi-2712`). Fresh install.
+  Hostname `cf-display`, user `fossa`, Wi-Fi, SSH on, time zone Europe/Helsinki
+  (all set in Imager).
+- Installed with `apt --no-install-recommends`: `xserver-xorg xserver-xorg-legacy xinit
+  x11-xserver-utils unclutter git unzip mesa-utils xdotool`
+- Libraries Java needs (without them `createFont` fails with "Problem reading font data"):
+  `libfontconfig1 fontconfig fonts-dejavu-core libxtst6 libxi6 libxrender1`
+- `/etc/X11/Xwrapper.config`: `allowed_users=anybody`, `needs_root_rights=yes`
+  (so `startx` works from SSH).
+- **Pi 5 only:** `/etc/X11/xorg.conf.d/99-vc4.conf`: an `OutputClass` with
+  `MatchDriver "vc4"`, `Driver "modesetting"`, `Option "PrimaryGPU" "true"`. Without it X
+  fails with "Cannot run in framebuffer mode".
+- Logs: journald keeps only the current boot, so what happened before a reboot is lost.
+  (Fix, not yet applied: `Storage=persistent` in
+  `/etc/systemd/journald.conf.d/persistent.conf`.)
+
+### Processing
+
+- The **linux-aarch64 portable zip**, unpacked to `~/processing`, run as
+  `/home/fossa/processing/Processing/bin/Processing` (latest release when installed,
+  4.5.8 as far as recorded).
+- Not the `.deb`: its bundled JDK can't start child processes, so JOGL fails
+  (`UnsatisfiedLinkError JVMUtil.initialize`, processing4 issue #1537). The `.deb` also
+  can't be installed or removed on Lite (needs `/etc/xdg/menus` etc.).
+
+### Repo
+
+- `/home/fossa/cf_display`, cloned over SSH with a **read-only deploy key** (ed25519, made
+  on the Pi). So `git pull` / `git fetch` work without a password.
+- `data/config.json` made from `config.example.json`: `fullscreen` true, `debug` true,
+  `hardware` simulated, calendar fake.
+- Also `~/sketchbook` exists (unused?).
+
+### How it runs now
+
+By hand: log in (SSH or console), run `startx -- -nocursor`. `~/.xinitrc`:
+
+```sh
+xrandr --newmode "720x720_50" 36.80 720 820 900 976 720 738 742 754 -hsync +vsync
+xrandr --addmode HDMI-1 "720x720_50"
+xrandr --output HDMI-1 --mode "720x720_50"
+export JAVA_TOOL_OPTIONS="-Djogamp.common.utils.locks.Lock.timeout=60000"
+exec /home/fossa/processing/Processing/bin/Processing cli --sketch=$HOME/cf_display --run
+```
+
+- When the sketch ends, X ends too (back to the console).
+- The JOGL lock timeout is a workaround, see the findings below.
+- No autostart, no auto-update, no `~/.bash_profile`. Screen blanking is probably still on.
+
+### Findings
+
+- P2D runs on the GPU (on the 3B: VC4 V3D 2.1, GL 2.1).
+- `setup()` (`loadAssets`: fonts, char font) took over 5 s on the 3B. That hit JOGL's
+  lock timeout ("Waited 5000ms") and the sketch hung idle. The timeout property in
+  `.xinitrc` works around it. **Real fix:** load assets in a background thread, then
+  drop the property. Not known yet if the Pi 5 needs it.
+- Dev tools over SSH (use `DISPLAY=:0`): `xdotool key c` sends keys to the sketch,
+  `scrot` takes a screenshot, `glxinfo -B` shows the GL renderer, `xrandr` shows modes.
+
+### Not confirmed yet
+
+- On the Pi 5: X starts, and the fonts and `HDMI-1` fixes are applied, but a sketch run is
+  **not yet confirmed**. No Pi 5 fps numbers. `glxinfo` renderer not checked.
+- Why the Pi once seemed to go dark / restart (see Log).
 
 ## Log
 
-- 2026-12-05: Started this record. Owner saw the display go dark and the sketch apparently
-  gone while away; unclear if crash, reboot or screen blanking. To check: `uptime`,
-  `vcgencmd get_throttled`.
+- 2026-12-01 → 12-05 (earlier sessions, written up 12-05): 3B tried and judged too slow;
+  Pi 5 installed from scratch as described above.
+- 2026-12-05: Owner saw the display go dark and the sketch apparently gone while away;
+  unclear if crash, reboot or screen blanking. When the sketch ends, X ends and the
+  console shows, so a plain crash would not give a dark screen: blanking or a reboot is
+  more likely.
+- 2026-12-05: Checked after a boot (`up 0 min`): `throttled=0x0`, 26.8 °C. The throttled
+  flags reset on boot, so this doesn't show whether the earlier event was undervoltage.
+  Only one boot in the journal, so there are no logs from before.
 
 ## To do
 
-- [ ] Check which display interface the 720×720 screen uses (HDMI or DSI) and its config (timings, rotation)
-- [ ] Install Raspberry Pi OS Lite 64-bit, minimal X11 (`xserver-xorg`, `xinit`), git
-- [ ] Install Processing 4.5.x Linux ARM 64-bit; verify the CLI path/command on Linux
-- [ ] Check the KMS GL driver (`dtoverlay=vc4-kms-v3d`) and that P2D runs on the 3B
-- [ ] Write `scripts/pi-setup.md` (step-by-step install notes) and `scripts/run-pi.sh`
-- [ ] Autostart: console auto-login → `~/.bash_profile` runs `startx` on tty1 → `~/.xinitrc` runs `scripts/run-pi.sh`
-- [ ] `run-pi.sh`: disable screen blanking (`xset s off -dpms`), hide the mouse cursor, maybe restart the sketch if it crashes
-- [ ] Update flow over SSH: `git pull` + restart sketch (script or reboot)
-- [ ] Pi `data/config.json`: `"hardware": "pi"`, `"fullscreen": true`, `"debug": false`, `"fakeTime": ""`, calendar links
-- [ ] Set the Pi's time zone (`raspi-config` → Localisation): calendar times are shown in the machine's local time
-- [ ] Check how long the first calendar parse takes on the 3B (about 0.6 s on the Mac)
-- [ ] Run the display at the same refresh rate as `FRAME_RATE`, otherwise motion is uneven
-- [ ] Measure video decode time on the 3B (debug view; ~10 ms per 720×720 frame on the Mac, budget 33 ms at 30 fps). Too slow → smaller frames drawn scaled up, or more decode threads
-- [ ] Measure character block draw time on the 3B (debug view "blocks … ms"; ~0.3 ms for the 42×21 demo on the Mac)
-- [ ] Measure FPS with the debug view; then the CRT shader at taps 2/4/6 ([crt.md](crt.md#pi-3b))
-- [ ] Choose GPIO library (Pi4J / processing.io / other) and implement `HwPi` (buttons, encoder, LEDs, light sensor via ADC or I²C)
+- [ ] Confirm the sketch runs on the Pi 5; check `glxinfo -B` renderer
+- [ ] Measure FPS per screen with the debug view, with the CRT on; then the CRT taps 2/4/6 ([crt.md](crt.md#pi-3b))
+- [ ] Measure video decode time (budget 33 ms at 30 fps) and character block draw time on the Pi 5
+- [ ] Load assets in a background thread, then drop the JOGL lock timeout from `.xinitrc`
+- [ ] Autostart: console auto-login → `~/.bash_profile` runs `startx -- -nocursor` on tty1 → `~/.xinitrc` runs `scripts/run-pi.sh`
+- [ ] `run-pi.sh`: `xset s off -dpms` (no screen blanking), restart the sketch if it crashes, and pull + restart only when GitHub has a new commit
+- [ ] Persistent journal (see OS above), so a reboot can be investigated
+- [ ] Write `scripts/pi-setup.md` (step-by-step install notes, from the state above)
+- [ ] Pi `data/config.json`: `"hardware": "pi"`, `"fullscreen": true`, `"debug": false`, `"fakeTime": ""`, real calendar links
+- [ ] Check how long the first calendar parse takes (about 0.6 s on the Mac)
+- [ ] GPIO library for `HwPi` (buttons, encoder, LEDs, light sensor via ADC or I²C). The Pi 5 uses the RP1 chip, so it needs a gpiod-based library, e.g. Pi4J v2
 - [ ] If commits are ever made on the Pi: `scripts/check.sh` needs `PROCESSING=<path>` there
