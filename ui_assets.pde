@@ -47,9 +47,14 @@ final color CLOCK_TIC    = #39637d;   // home clock dial marks
 final color CLOCK_SECOND = #570B0B;   // home clock second hand
 final color CLOCK_TIMER  = #AD8A5C;   // home clock timer arc and countdown
 final color SUN   = #F26047;   // weather images
-final color MOON  = #AD8A5C;
-final color CLOUD = #CCCCCC;   // also the "NYT" texts
+final color MOON  = #C99654;
+final color CLOUD = #BBBBBB;   // also the "NYT" texts
 final color RAIN  = #4B93EB;
+final color CLOUD_BLUE   = #A7B4C4;   // middle of the cloudy front cloud's gradient
+final color BOLT         = #FFEB9B;   // thunder
+final color THUNDER_BACK = #444444;   // thunder clouds
+final color THUNDER_FRONT = #666666;
+final color CLOUD_DARK   = #777777;   // clouds in the all-grey corner image (my guess, not in Figma)
 
 CoreVideo videoRooster;   // 538×130 logo animation, plays once
 

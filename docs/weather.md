@@ -20,12 +20,17 @@
   sunrise equation, FMI doesn't give them). Hämärää = within 30 min of either.
   Clear sky shows the moon when it isn't Valoisaa.
 - Condition images: drawn in code by `drawConditionImage()` from the Figma component
-  "condition image" (448 × 307). Fog and thunder are placeholders until designed. All
-  image drawing is in that one function, so animated or video versions can replace it.
-  Some clouds and cloudy follow Figma "condition image alt" (195:124, 195:120): pills whose
-  tops turn from grey into the sun's/moon's colour or blue. Processing has no gradient
-  fill, so `makeGradientPill()` computes them pixel by pixel once in `loadAssets()`.
-  Pills are drawn by `drawPill()` with true half-circle ends (a rounded `rect()` is parabolic).
+  "condition image alt" (node `195:111`, 448 × 307). All image drawing is in that one
+  function, so animated or video versions can replace it. Moons = `drawCrescent()` and `drawCloudMoon()` (Figma
+  path, turned 180°), drops = `drawDrop()`, bolt = two quads. Pills are drawn by
+  `drawPill()` with true half-circle ends (a rounded `rect()` is parabolic). Processing has
+  no gradient fill, so the gradient clouds (some clouds, cloudy, thunder front) are
+  computed pixel by pixel once in `loadAssets()` by `makeGradientPill()` (CSS-style angle
+  and stops, copied from Figma).
+- The corner "NYT" image is the same function with `grey = true`: 60.304 px tall at
+  (511, 48), everything `CLOUD` grey. Only the clear-day corner is in Figma; for the rest
+  the grey is a guess. Where two shapes overlap (some clouds, cloudy) the back one is
+  `CLOUD_DARK` so they don't merge into one blob.
 - Line experiment (`ui_condition_lines.pde`): the big image rebuilt from short horizontal
   lines in columns, sampled from the still image. Gaps and wobble come from Perlin noise.
   Tuned in the weather panel's lower rows ("lines" off = plain image), S saves them to

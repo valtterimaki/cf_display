@@ -23,7 +23,8 @@ class ScreenWeather extends CoreScreen {
   // Text baselines: 30 px below the Figma text box top (the font's line gap / 2 + ascent)
   final float LABEL_X = 134, LINES_X = 331, TEXT_Y = 580 + 30, LINE_HEIGHT = 38;
   final float CORNER_TEXT_X = 607, CORNER_TEXT_Y = 40 + 30;
-  final float CORNER_ICON_X = 520, CORNER_ICON_Y = 43, CORNER_ICON_SIZE = 70;
+  // the corner image is the 448 × 307 box scaled to 60.304 px tall
+  final float CORNER_ICON_X = 511, CORNER_ICON_Y = 48, CORNER_ICON_HEIGHT = 60.304;
 
   LocalTime departure = LocalTime.parse(config.getString("weather.departure", "16:30"));
 
@@ -95,9 +96,7 @@ class ScreenWeather extends CoreScreen {
 
   /** "NYT / -4°C" and a small condition image, top right. */
   void drawCorner(DataWeather.Hour current, boolean night) {
-    float scale = CORNER_ICON_SIZE / IMAGE_H;
-    float centerX = CORNER_ICON_X + CORNER_ICON_SIZE / 2;
-    drawConditionImage(current.condition, night, centerX - IMAGE_W * scale / 2, CORNER_ICON_Y, scale);
+    drawConditionImage(current.condition, night, CORNER_ICON_X, CORNER_ICON_Y, CORNER_ICON_HEIGHT / IMAGE_H, true);
 
     fill(CLOUD);
     textFont(fontWeather);
@@ -128,11 +127,16 @@ class ScreenWeather extends CoreScreen {
 }
 
 // --- condition images ---
-// Shapes from the Figma component "condition image", in its 448 × 307 box.
+// Shapes from the Figma component "condition image alt" (195:111), in its 448 × 307 box.
 // Outside the screen class so other screens (and the debug panel) can use them.
 
 /** One condition image with its box's top left at x, y, scaled (1 = Figma size). */
 void drawConditionImage(DataWeather.Condition condition, boolean night, float x, float y, float scale) {
+  drawConditionImage(condition, night, x, y, scale, false);
+}
+
+/** grey = the all-grey version of the top right "NYT" corner. */
+void drawConditionImage(DataWeather.Condition condition, boolean night, float x, float y, float scale, boolean grey) {
   pushMatrix();
   pushStyle();
   translate(x, y);
@@ -142,63 +146,75 @@ void drawConditionImage(DataWeather.Condition condition, boolean night, float x,
   switch (condition) {
     case CLEAR:
       if (night) {
-        // ponytail: the bite out of the moon is a background-coloured circle, so it
-        // only works on a plain background. Make a real crescent shape if that changes.
-        fill(MOON);
-        circle(183.5, 153.5, 307);
-        fill(BACKGROUND);
-        circle(85.5, 153.5, 275);
+        fill(grey ? CLOUD : MOON);
+        drawCrescent();
       } else {
-        fill(SUN);
+        fill(grey ? CLOUD : SUN);
         circle(183.5, 153.5, 307);
       }
       break;
     case SOME_CLOUDS:
-      // Figma "condition image alt" (195:124): a cloud whose top turns into the sun's colour
-      fill(night ? MOON : SUN);
-      circle(164.5, 144.5, 249);
-      image(night ? someCloudsNight : someCloudsDay, 96, 139);
+      // a cloud whose top turns into the sun's colour
+      fill(grey ? CLOUD : (night ? MOON : SUN));
+      if (night) drawCloudMoon();
+      else circle(164.5, 144.5, 249);
+      if (grey) {
+        fill(CLOUD_DARK);
+        drawPill(96, 139, 352, 130);
+      } else {
+        image(night ? someCloudsNight : someCloudsDay, 96, 139);
+      }
       break;
     case CLOUDY:
-      // Figma "condition image alt" (195:120): two clouds whose tops turn blue
-      image(cloudyBack, 32, 43);
-      image(cloudyFront, 96, 139);
+      // two clouds whose tops turn blue
+      if (grey) {
+        fill(CLOUD_DARK);
+        drawPill(32, 43, 262, 130);
+        fill(CLOUD);
+        drawPill(96, 139, 352, 130);
+      } else {
+        image(cloudyBack, 32, 43);
+        image(cloudyFront, 96, 139);
+      }
       break;
     case RAIN:
-      fill(RAIN);
+      fill(grey ? CLOUD : RAIN);
       drawDrop(43, 162);
       drawDrop(129, 62);
       drawDrop(215, 162);
       drawDrop(301, 62);
       break;
     case SNOW:
-      fill(WHITE);
+      fill(grey ? CLOUD : WHITE);
       circle(90, 226, 94);
       circle(176, 126, 94);
       circle(262, 226, 94);
       circle(348, 126, 94);
       break;
     case FOG:
-      // Placeholder until designed: thin layers of mist
       fill(CLOUD);
-      drawPill(60, 90, 300, 44);
-      drawPill(130, 160, 300, 44);
-      drawPill(30, 230, 300, 44);
+      drawPill(99, 199, 189, 32);
+      drawPill(55, 158, 338, 32);
+      drawPill(55, 117, 256, 32);
+      drawPill(203, 76, 151, 32);
       break;
     case THUNDER:
-      // Placeholder until designed: a bolt from under the clouds, which sit 40 px higher
-      fill(YELLOW);
+      fill(THUNDER_BACK);
+      drawPill(32, 0, 262, 130);
+      image(thunderFront, 96, 76);
+      // the bolt is two quads (Figma "Rectangle 542" at 173, 206 and "543" at 173, 183)
+      fill(grey ? CLOUD : BOLT);
       beginShape();
-      vertex(196, 190);
-      vertex(276, 190);
-      vertex(244, 240);
-      vertex(290, 240);
-      vertex(190, 307);
-      vertex(216, 258);
-      vertex(170, 258);
+      vertex(173 + 34.2209, 206);
+      vertex(173 + 109, 206);
+      vertex(173, 206 + 97);
       endShape(CLOSE);
-      translate(0, -40);
-      drawClouds();
+      beginShape();
+      vertex(173 + 19.1283, 183);
+      vertex(173 + 82, 183);
+      vertex(173 + 60.3213, 183 + 56);
+      vertex(173, 183 + 56);
+      endShape(CLOSE);
       break;
   }
 
@@ -206,28 +222,51 @@ void drawConditionImage(DataWeather.Condition condition, boolean night, float x,
   popMatrix();
 }
 
-/** The two grey cloud pills, in Figma's layer order. */
-void drawClouds() {
-  fill(CLOUD);
-  drawPill(22, 176, 299, 84);
-  drawPill(143, 100, 299, 84);
+/** The moon, opening upwards. Path from Figma "Subtract" (203:115), turned 180° in its box at (30, 7.26): Figma point (px, py) lands at (337 - px, 307 - py). */
+void drawCrescent() {
+  beginShape();
+  vertex(183.5, 307);
+  bezierVertex(98.72, 307, 30, 238.28, 30, 153.5);
+  bezierVertex(30, 152.65, 30.01, 151.79, 30.02, 150.94);
+  bezierVertex(50.33, 163.38, 74.21, 170.55, 99.77, 170.55);
+  bezierVertex(173.65, 170.55, 233.55, 110.65, 233.55, 36.77);
+  bezierVertex(233.55, 26.63, 232.42, 16.75, 230.28, 7.26);
+  bezierVertex(292.18, 27.04, 337, 85.04, 337, 153.5);
+  bezierVertex(337, 238.28, 268.28, 307, 183.5, 307);
+  endShape(CLOSE);
 }
 
-// Gradient clouds from Figma "condition image alt": pills whose top turns from grey into
-// another colour. Made once in loadAssets(): Processing has no gradient fill, so each
-// pixel is computed in makeGradientPill().
+/** The small moon behind the night's some clouds. Path from Figma "Subtract" (203:111), turned 180° in its box at (40, 24.89): Figma point (px, py) lands at (289 - px, 269.004 - py). */
+void drawCloudMoon() {
+  beginShape();
+  vertex(164.5, 269);
+  bezierVertex(95.74, 269, 40, 213.26, 40, 144.5);
+  bezierVertex(40, 141.66, 40.1, 138.84, 40.29, 136.04);
+  bezierVertex(55.6, 144.31, 73.13, 149.01, 91.76, 149.01);
+  bezierVertex(151.68, 149.01, 200.26, 100.43, 200.26, 40.51);
+  bezierVertex(200.26, 35.2, 199.88, 29.99, 199.14, 24.89);
+  bezierVertex(251.05, 39.9, 289, 87.77, 289, 144.5);
+  bezierVertex(289, 213.26, 233.26, 269, 164.5, 269);
+  endShape(CLOSE);
+}
+
+// Gradient clouds from Figma "condition image alt": pills that fade between colours.
+// Made once in loadAssets(): Processing has no gradient fill, so each pixel is
+// computed in makeGradientPill().
 PImage someCloudsDay, someCloudsNight;   // some clouds: into the sun's or moon's colour
 PImage cloudyBack, cloudyFront;          // cloudy: into blue
+PImage thunderFront;                     // thunder: the front cloud, light to dark grey
 
 void makeGradientClouds() {
-  someCloudsDay   = makeGradientPill(352, 130, -10.508214, SUN);
-  someCloudsNight = makeGradientPill(352, 130, -10.508214, MOON);
-  cloudyBack      = makeGradientPill(262, 130, -13.993330, RAIN);
-  cloudyFront     = makeGradientPill(352, 130, -10.508214, RAIN);
+  someCloudsDay   = makeGradientPill(352, 130, -10.508214, new float[] {0.40314, 0.89267}, new color[] {CLOUD, SUN});
+  someCloudsNight = makeGradientPill(352, 130, -10.508214, new float[] {0.40314, 0.89267}, new color[] {CLOUD, MOON});
+  cloudyBack      = makeGradientPill(262, 130, 44.776702, new float[] {0.10373, 0.60307}, new color[] {CLOUD, RAIN});
+  cloudyFront     = makeGradientPill(352, 130, -6.391113, new float[] {0.1385, 0.4222, 0.92529}, new color[] {CLOUD, CLOUD_BLUE, RAIN});
+  thunderFront    = makeGradientPill(352, 130, 10.404588, new float[] {0.13443, 0.83958}, new color[] {THUNDER_FRONT, THUNDER_BACK});
 }
 
-/** A w × h pill filled like Figma/CSS linear-gradient(angle, CLOUD 40.314%, top 89.267%). */
-PImage makeGradientPill(int w, int h, float angleDegrees, color top) {
+/** A w × h pill filled like Figma/CSS linear-gradient(angle, colors[0] at[0], colors[1] at[1], ...). */
+PImage makeGradientPill(int w, int h, float angleDegrees, float[] at, color[] colors) {
   float r = h / 2.0;
   // CSS angles: 0 = towards the top, clockwise; y points down here.
   float angle = radians(angleDegrees);
@@ -242,12 +281,21 @@ PImage makeGradientPill(int w, int h, float angleDegrees, color top) {
       float edge = dist(px, py, constrain(px, r, w - r), r) - r;
       float coverage = constrain(0.5 - edge, 0, 1);   // 1 px soft edge
       float t = ((px - w / 2.0) * dx + (py - h / 2.0) * dy) / length + 0.5;
-      color c = lerpColor(CLOUD, top, constrain(map(t, 0.40314, 0.89267, 0, 1), 0, 1));
+      color c = gradientColor(t, at, colors);
       img.pixels[y * w + x] = (c & 0xFFFFFF) | (round(255 * coverage) << 24);
     }
   }
   img.updatePixels();
   return img;
+}
+
+/** The colour at position t: the first colour before at[0], the last after the last stop. */
+color gradientColor(float t, float[] at, color[] colors) {
+  if (t <= at[0]) return colors[0];
+  for (int i = 1; i < at.length; i++) {
+    if (t <= at[i]) return lerpColor(colors[i - 1], colors[i], map(t, at[i - 1], at[i], 0, 1));
+  }
+  return colors[colors.length - 1];
 }
 
 /** A pill: box top left at x, y, ends that are true half circles. (A rounded rect()
