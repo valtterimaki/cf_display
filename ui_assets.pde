@@ -77,9 +77,11 @@ void loadAssets() {
   loadBigGlyph('-', "minus");
 
   videoRooster = loadVideo("rooster", 50, false);
+  makeGradientClouds();   // weather "some clouds" and "cloudy" images (screen_weather.pde)
 
   loadCrt();   // CRT effect settings and shader source (fx_crt.pde)
   loadFlute(); // fluted glass test shader (fx_flute.pde)
+  loadLineSettings();   // line-built weather images (ui_condition_lines.pde)
 
   println("[assets] loaded in " + (millis() - startMillis) + " ms");
 }

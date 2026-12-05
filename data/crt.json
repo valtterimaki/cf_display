@@ -6,7 +6,7 @@
   "chromaGain": 1,
   "taps": 5,
   "noise": 0.02,
-  "chromaBlur": 2,
+  "chromaBlur": 1.25,
   "hue": 0,
   "pal": 1,
   "enabled": 1

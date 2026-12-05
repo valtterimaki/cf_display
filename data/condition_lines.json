@@ -1,0 +1,14 @@
+{
+  "lineW": 5,
+  "gapMax": 5,
+  "wobbleHz": 0.9000000953674316,
+  "gapMin": 1,
+  "wobbleAmp": 1,
+  "xJitter": 0,
+  "columnGap": 0,
+  "lineH": 3,
+  "rotation": 0,
+  "noiseScale": 0.009999999776482582,
+  "wobbleScale": 0.019999999552965164,
+  "on": 0
+}

@@ -22,6 +22,14 @@
 - Condition images: drawn in code by `drawConditionImage()` from the Figma component
   "condition image" (448 × 307). Fog and thunder are placeholders until designed. All
   image drawing is in that one function, so animated or video versions can replace it.
+  Some clouds and cloudy follow Figma "condition image alt" (195:124, 195:120): pills whose
+  tops turn from grey into the sun's/moon's colour or blue. Processing has no gradient
+  fill, so `makeGradientPill()` computes them pixel by pixel once in `loadAssets()`.
+  Pills are drawn by `drawPill()` with true half-circle ends (a rounded `rect()` is parabolic).
+- Line experiment (`ui_condition_lines.pde`): the big image rebuilt from short horizontal
+  lines in columns, sampled from the still image. Gaps and wobble come from Perlin noise.
+  Tuned in the weather panel's lower rows ("lines" off = plain image), S saves them to
+  `data/condition_lines.json`. The panel sits in the bottom right corner.
 - Big temperature: Strelka Ultra has no font file here, so each glyph (0–9, °, minus) is
   an SVG outline exported from Figma (frame `188:110`) in `data/glyphs/strelka/`, drawn by
   `drawBigNumber()`. Each SVG is the glyph's full text box (161 px tall, advance wide), so

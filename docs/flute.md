@@ -42,5 +42,6 @@ scrolled (1 more read per pixel).
 
 ## History
 
-Tried on the weather condition images (2026-11): works, but not the look wanted there.
+Tried twice on the weather condition images (2026-11), also with the animated ones
+(redrawn into a buffer each frame): works, but not the look wanted there.
 A filled shape looks flat through it; it shines on shapes with dark, blurred edges (rings).

@@ -1,5 +1,6 @@
 // Weather debug panel (W key): switch between real and fake weather, and pick the fake
-// conditions and temperatures, to see every look of the weather screen.
+// conditions and temperatures, to see every look of the weather screen. The rows after
+// those tune the line-built condition image (ui_condition_lines.pde).
 // Like the CRT panel, a dev tool that reads the keyboard directly. Nothing is saved:
 // it starts on real data every launch.
 //
@@ -27,13 +28,20 @@ boolean weatherPanelKey(char k, int code) {
     weatherPanelOpen = open;
     return true;
   }
-  if (!weatherPanelOpen || k != CODED) return false;
+  if (!weatherPanelOpen) return false;
+  if (k == 's' || k == 'S') {
+    saveLineSettings();   // a tiny file, only on a key press
+    return true;
+  }
+  if (k != CODED) return false;
 
-  int rows = WEATHER_PANEL_ROWS.length;
+  int rows = weatherPanelRowCount();
   if (code == UP) {
     weatherPanelRow = (weatherPanelRow + rows - 1) % rows;
   } else if (code == DOWN) {
     weatherPanelRow = (weatherPanelRow + 1) % rows;
+  } else if ((code == LEFT || code == RIGHT) && weatherPanelRow >= WEATHER_PANEL_ROWS.length) {
+    changeLineSetting(weatherPanelRow - WEATHER_PANEL_ROWS.length, code == RIGHT ? 1 : -1);
   } else if (code == LEFT || code == RIGHT) {
     changeWeatherPanelRow(code == RIGHT ? 1 : -1);
     applyFakeWeather();
@@ -41,6 +49,10 @@ boolean weatherPanelKey(char k, int code) {
     return false;
   }
   return true;
+}
+
+int weatherPanelRowCount() {
+  return WEATHER_PANEL_ROWS.length + LINE_NAMES.length;
 }
 
 void changeWeatherPanelRow(int step) {
@@ -84,27 +96,34 @@ void drawWeatherPanel() {
   rectMode(CORNER);
 
   float lineHeight = 18;
-  float x = 18;
-  float panelHeight = (WEATHER_PANEL_ROWS.length + 3) * lineHeight + 12;
-  float y = 18;
+  float panelWidth = 330;
+  float panelHeight = (weatherPanelRowCount() + 4) * lineHeight + 12;
+  float x = width - panelWidth - 12 + 6;   // bottom right, 12 px from the edges
+  float y = height - panelHeight - 12 + 6;
 
   noStroke();
   fill(0, 200);
-  rect(x - 6, y - 6, 330, panelHeight, 6);
+  rect(x - 6, y - 6, panelWidth, panelHeight, 6);
 
   fill(120, 255, 140);
-  text("WEATHER", x, y);
+  text("WEATHER" + (lineSettingsUnsaved ? "  * lines unsaved" : ""), x, y);
   y += lineHeight * 1.5;
 
-  for (int i = 0; i < WEATHER_PANEL_ROWS.length; i++) {
+  for (int i = 0; i < weatherPanelRowCount(); i++) {
+    boolean isLine = i >= WEATHER_PANEL_ROWS.length;
+    int li = i - WEATHER_PANEL_ROWS.length;
     fill(i == weatherPanelRow ? color(255, 255, 140) : color(120, 255, 140));
-    text((i == weatherPanelRow ? "> " : "  ") + WEATHER_PANEL_ROWS[i], x, y);
-    text(weatherPanelValue(i), x + 150, y);
+    text((i == weatherPanelRow ? "> " : "  ") + (isLine ? LINE_NAMES[li] : WEATHER_PANEL_ROWS[i]), x, y);
+    String value = !isLine ? weatherPanelValue(i)
+                 : li == 11 ? (linesOn() ? "on" : "off")
+                 : fmtDecimal(lineValues[li], crtDecimals(LINE_STEP[li]));
+    text(value, x + 150, y);
     y += lineHeight;
   }
 
   fill(200);
-  text("Up/Down select  Left/Right change  W close", x, y + lineHeight * 0.5);
+  text("Up/Down select  Left/Right change", x, y + lineHeight * 0.5);
+  text("S save lines  W close", x, y + lineHeight * 1.5);
   popStyle();
 }
 

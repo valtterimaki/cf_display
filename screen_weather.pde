@@ -52,7 +52,9 @@ class ScreenWeather extends CoreScreen {
     noStroke();
     if (hour != null) {
       DataWeather.Light light = weather.light(time);
-      drawConditionImage(hour.condition, light != DataWeather.Light.DAY, IMAGE_X, IMAGE_Y, 1);
+      boolean night = light != DataWeather.Light.DAY;
+      if (linesOn()) drawConditionLines(hour.condition, night, IMAGE_X, IMAGE_Y);   // EXPERIMENT
+      else drawConditionImage(hour.condition, night, IMAGE_X, IMAGE_Y, 1);
       fill(WHITE);
       int degrees = round(hour.temperature);
       if (degrees < 0) drawBigNumber("-", MINUS_X, TEMPERATURE_Y);
@@ -152,12 +154,15 @@ void drawConditionImage(DataWeather.Condition condition, boolean night, float x,
       }
       break;
     case SOME_CLOUDS:
+      // Figma "condition image alt" (195:124): a cloud whose top turns into the sun's colour
       fill(night ? MOON : SUN);
-      circle(154.5, 110.5, 203);
-      drawClouds();
+      circle(164.5, 144.5, 249);
+      image(night ? someCloudsNight : someCloudsDay, 96, 139);
       break;
     case CLOUDY:
-      drawClouds();
+      // Figma "condition image alt" (195:120): two clouds whose tops turn blue
+      image(cloudyBack, 32, 43);
+      image(cloudyFront, 96, 139);
       break;
     case RAIN:
       fill(RAIN);
@@ -176,9 +181,9 @@ void drawConditionImage(DataWeather.Condition condition, boolean night, float x,
     case FOG:
       // Placeholder until designed: thin layers of mist
       fill(CLOUD);
-      rect(60, 90, 300, 44, 22);
-      rect(130, 160, 300, 44, 22);
-      rect(30, 230, 300, 44, 22);
+      drawPill(60, 90, 300, 44);
+      drawPill(130, 160, 300, 44);
+      drawPill(30, 230, 300, 44);
       break;
     case THUNDER:
       // Placeholder until designed: a bolt from under the clouds, which sit 40 px higher
@@ -204,8 +209,62 @@ void drawConditionImage(DataWeather.Condition condition, boolean night, float x,
 /** The two grey cloud pills, in Figma's layer order. */
 void drawClouds() {
   fill(CLOUD);
-  rect(22, 176, 299, 84, 42);
-  rect(143, 100, 299, 84, 42);
+  drawPill(22, 176, 299, 84);
+  drawPill(143, 100, 299, 84);
+}
+
+// Gradient clouds from Figma "condition image alt": pills whose top turns from grey into
+// another colour. Made once in loadAssets(): Processing has no gradient fill, so each
+// pixel is computed in makeGradientPill().
+PImage someCloudsDay, someCloudsNight;   // some clouds: into the sun's or moon's colour
+PImage cloudyBack, cloudyFront;          // cloudy: into blue
+
+void makeGradientClouds() {
+  someCloudsDay   = makeGradientPill(352, 130, -10.508214, SUN);
+  someCloudsNight = makeGradientPill(352, 130, -10.508214, MOON);
+  cloudyBack      = makeGradientPill(262, 130, -13.993330, RAIN);
+  cloudyFront     = makeGradientPill(352, 130, -10.508214, RAIN);
+}
+
+/** A w × h pill filled like Figma/CSS linear-gradient(angle, CLOUD 40.314%, top 89.267%). */
+PImage makeGradientPill(int w, int h, float angleDegrees, color top) {
+  float r = h / 2.0;
+  // CSS angles: 0 = towards the top, clockwise; y points down here.
+  float angle = radians(angleDegrees);
+  float dx = sin(angle), dy = -cos(angle);
+  float length = abs(w * dx) + abs(h * dy);   // CSS gradient line length
+  PImage img = createImage(w, h, ARGB);
+  img.loadPixels();
+  for (int y = 0; y < h; y++) {
+    for (int x = 0; x < w; x++) {
+      float px = x + 0.5, py = y + 0.5;
+      // Pill edge: distance to the line between the two end circles' centres, minus r
+      float edge = dist(px, py, constrain(px, r, w - r), r) - r;
+      float coverage = constrain(0.5 - edge, 0, 1);   // 1 px soft edge
+      float t = ((px - w / 2.0) * dx + (py - h / 2.0) * dy) / length + 0.5;
+      color c = lerpColor(CLOUD, top, constrain(map(t, 0.40314, 0.89267, 0, 1), 0, 1));
+      img.pixels[y * w + x] = (c & 0xFFFFFF) | (round(255 * coverage) << 24);
+    }
+  }
+  img.updatePixels();
+  return img;
+}
+
+/** A pill: box top left at x, y, ends that are true half circles. (A rounded rect()
+ *  isn't: Processing builds its corners from quadratic curves, which are parabolic.) */
+void drawPill(float x, float y, float w, float h) {
+  float r = h / 2;
+  int steps = 24;   // per half circle
+  beginShape();
+  for (int i = 0; i <= steps; i++) {   // right end, top to bottom
+    float a = -HALF_PI + PI * i / steps;
+    vertex(x + w - r + r * cos(a), y + r + r * sin(a));
+  }
+  for (int i = 0; i <= steps; i++) {   // left end, bottom to top
+    float a = HALF_PI + PI * i / steps;
+    vertex(x + r + r * cos(a), y + r + r * sin(a));
+  }
+  endShape(CLOSE);
 }
 
 /** One rain drop, its 94 × 111 box's top left at x, y. Path from Figma. */
