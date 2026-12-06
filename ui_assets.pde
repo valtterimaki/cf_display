@@ -26,8 +26,8 @@ CharFont fontChar;   // 30 px — character blocks
 
 // Home clock texts (screen_home.pde)
 final String CLOCK_FONT_FILE = "fonts/IosevkaCustom-SemiExtended.ttf";
-PFont fontHomeTime;    // 60 px — digital time
-PFont fontHomeTimer;   // 40 px — timer countdown
+PFont fontHomeTime;    // 64 px — digital time
+PFont fontHomeTimer;   // 32 px — timer countdown
 PFont fontWeather;     // 30 px — weather screen texts (same font)
 
 // Big numbers in Strelka Ultra (weather temperature). There's no font file, so each
@@ -43,10 +43,11 @@ final color YELLOW     = #DCD356;
 final color RED        = #E33F5F;
 final color WHITE      = #FFFFFF;
 final color GRAY       = #B2B2B2;   // things that are over, e.g. ended events
-final color CLOCK_TIC    = #1F3B38;   // home clock dial marks
-final color CLOCK_HAND   = #D9D9D9;   // home clock minute and second hands
+final color CLOCK_TIC    = #666666;   // home clock dial marks
 final color CLOCK_HOUR   = #F26047;   // home clock hour hand
-final color CLOCK_TIMER  = #AD8A5C;   // home clock timer arc and countdown
+final color CLOCK_HOUR_SLOT = #1A1A1A; // dark slot inside the hour hand
+final color CLOCK_EVENT  = #4B93EB;   // home clock event dots
+final color CLOCK_TIMER  = #C99654;   // home clock timer arc and countdown
 final color SUN   = #F26047;   // weather images
 final color MOON  = #C99654;
 final color CLOUD = #BBBBBB;   // also the "NYT" texts
@@ -74,8 +75,8 @@ void loadAssets() {
   fontDebug = createFont("Monospaced", 14);
 
   fontChar = loadCharFont(CHAR_FONT_FILE, 30);
-  fontHomeTime  = createFont(CLOCK_FONT_FILE, 60);
-  fontHomeTimer = createFont(CLOCK_FONT_FILE, 40);
+  fontHomeTime  = createFont(CLOCK_FONT_FILE, 64);
+  fontHomeTimer = createFont(CLOCK_FONT_FILE, 32);
   fontWeather   = createFont(CLOCK_FONT_FILE, 30);
 
   for (char c = '0'; c <= '9'; c++) loadBigGlyph(c, str(c));

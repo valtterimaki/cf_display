@@ -2,9 +2,12 @@
 // After 3 minutes it's done and a visit starts (see CoreTriggers.planVisit).
 //
 // Timer widget, only while the timer runs: a bronze arc from a hand to the time the
-// timer ends (it shrinks toward the hand), and the countdown at bottom right.
+// timer ends (it shrinks toward the hand), and the countdown in the middle.
 // Over an hour left it's on the hour scale from the hour hand, under an hour on the
 // minute scale from the minute hand. A missed alarm shows nothing yet (PLAN.md §5).
+//
+// Event dots: today's calendar events at their start time on the hour scale.
+// Filled = still to come, outlined = ended.
 //
 // Intro and outro not designed yet. The drawing is split into parts (dial, hands,
 // timer, time) so they can be animated separately later.
@@ -15,17 +18,17 @@ class ScreenHome extends CoreScreen {
 
   // Distances from the center, from the Figma frame (720 × 720, center 360, 360).
   // Positive = toward the hand's tip, negative = the tail behind the center.
-  final float TIC_FROM = 224, TIC_TO = 276, TIC_WIDTH = 24;  // pills with round ends
-  final float HOUR_TIP = 118, HOUR_TAIL = -44;
-  final float MINUTE_TIP = 216, MINUTE_TAIL = -51;
-  final float HAND_TIP_WIDTH = 24, HAND_TAIL_WIDTH = 28;     // hands taper toward the tip
-  final float SECOND_AT = 250, SECOND_SIZE = 24;             // a square, center 250 out
-  final float SECOND_RADIUS = 2;
-  final float ARC_DIAMETER = 424;   // inner edge at 208, outer at 216
-  final float ARC_WIDTH = 8;
+  final float TIC_FROM = 232, TIC_TO = 264, TIC_WIDTH = 4;   // round ends
+  final float HOUR_TIP = 118, HOUR_TAIL = -28, HOUR_TIP_WIDTH = 24, HOUR_TAIL_WIDTH = 26;
+  final float SLOT_TIP = 70, SLOT_TAIL = -12, SLOT_TIP_WIDTH = 9.25, SLOT_TAIL_WIDTH = 10;  // dark slot in the hour hand
+  final float MINUTE_TIP = 216, MINUTE_TAIL = -51, MINUTE_TIP_WIDTH = 10, MINUTE_TAIL_WIDTH = 14;
+  final float SECOND_AT = 248, SECOND_WIDTH = 12, SECOND_LENGTH = 24, SECOND_RADIUS = 2;
+  final float ARC_DIAMETER = 409;   // inner edge at 193, outer at 216
+  final float ARC_WIDTH = 23;
+  final float EVENT_AT = 176, EVENT_DIAMETER = 21, EVENT_LINE = 3;   // 24 px across with the outline
 
-  final float TEXT_MARGIN_LEFT = 24, TEXT_MARGIN_RIGHT = 32;
-  final float TEXT_BASELINE = 681;
+  final float TIME_BASELINE = 689;        // both texts centered on x
+  final float COUNTDOWN_BASELINE = 488;
 
   void drawIntro() {
     nextPhase();
@@ -40,6 +43,7 @@ class ScreenHome extends CoreScreen {
     drawDial();
     drawHands(time);
     drawTimerArc(time);
+    drawEvents(time);
     popMatrix();
 
     drawTime(time);
@@ -70,18 +74,36 @@ class ScreenHome extends CoreScreen {
   void drawHands(LocalDateTime time) {
     noStroke();
 
-    fill(CLOCK_HAND);
+    fill(WHITE);
     pushMatrix();
     rotate(secondAngle(time.getSecond(), time.getNano() / 1e9));
     rectMode(CENTER);
-    rect(0, -SECOND_AT, SECOND_SIZE, SECOND_SIZE, SECOND_RADIUS);
+    rect(0, -SECOND_AT, SECOND_WIDTH, SECOND_LENGTH, SECOND_RADIUS);
     rectMode(CORNER);
     popMatrix();
 
-    drawHand(minuteAngle(time), MINUTE_TIP, MINUTE_TAIL);
+    drawHand(minuteAngle(time), MINUTE_TIP, MINUTE_TAIL, MINUTE_TIP_WIDTH, MINUTE_TAIL_WIDTH);
 
+    float hour = hourAngle(time);
     fill(CLOCK_HOUR);
-    drawHand(hourAngle(time), HOUR_TIP, HOUR_TAIL);
+    drawHand(hour, HOUR_TIP, HOUR_TAIL, HOUR_TIP_WIDTH, HOUR_TAIL_WIDTH);
+    fill(CLOCK_HOUR_SLOT);
+    drawHand(hour, SLOT_TIP, SLOT_TAIL, SLOT_TIP_WIDTH, SLOT_TAIL_WIDTH);
+  }
+
+  void drawEvents(LocalDateTime time) {
+    DataCalendar calendar = store.calendar();
+    if (calendar == null) return;
+    strokeWeight(EVENT_LINE);
+    stroke(CLOCK_EVENT);
+    for (DataCalendar.Event e : calendar.today(time)) {
+      if (e.end.isAfter(time)) fill(CLOCK_EVENT);
+      else noFill();
+      pushMatrix();
+      rotate(hourAngle(e.start));
+      ellipse(0, -EVENT_AT, EVENT_DIAMETER, EVENT_DIAMETER);
+      popMatrix();
+    }
   }
 
   void drawTimerArc(LocalDateTime time) {
@@ -105,8 +127,8 @@ class ScreenHome extends CoreScreen {
     noStroke();
     fill(WHITE);
     textFont(fontHomeTime);
-    textAlign(LEFT, BASELINE);
-    text(fmtTime(time), TEXT_MARGIN_LEFT, TEXT_BASELINE);
+    textAlign(CENTER, BASELINE);
+    text(fmtTime(time), width / 2, TIME_BASELINE);
   }
 
   void drawCountdown() {
@@ -114,16 +136,15 @@ class ScreenHome extends CoreScreen {
     noStroke();
     fill(CLOCK_TIMER);
     textFont(fontHomeTimer);
-    textAlign(RIGHT, BASELINE);
-    text(fmtCountdown(timer.remaining(now())), width - TEXT_MARGIN_RIGHT, TEXT_BASELINE);
+    textAlign(CENTER, BASELINE);
+    text(fmtCountdown(timer.remaining(now())), width / 2, COUNTDOWN_BASELINE);
   }
 
-  /** A tapered hand along a clock angle, from its tail through the center to its tip. */
-  void drawHand(float angle, float tip, float tail) {
+  /** A tapered shape along a clock angle, from its tail through the center to its tip. */
+  void drawHand(float angle, float tip, float tail, float tipWidth, float tailWidth) {
     pushMatrix();
     rotate(angle);
-    quad(-HAND_TIP_WIDTH / 2, -tip, HAND_TIP_WIDTH / 2, -tip,
-         HAND_TAIL_WIDTH / 2, -tail, -HAND_TAIL_WIDTH / 2, -tail);
+    quad(-tipWidth / 2, -tip, tipWidth / 2, -tip, tailWidth / 2, -tail, -tailWidth / 2, -tail);
     popMatrix();
   }
 }

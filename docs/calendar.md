@@ -14,7 +14,7 @@ How the calendar data and screen work. Architecture rules are in [CLAUDE.md](../
 - To test without real links, parse a local `.ics` file with the static
   `DataCalendarIcs.parseEvents()`, or serve test files with `python3 -m http.server`.
   `DataCalendarFake` (config `"sources.calendar": "fake"`) places events relative to
-  program start; with `"fakeTime": "08:45"` they land in the morning.
+  program start (two have already ended); with `"fakeTime": "08:45"` they land in the morning.
 - Calendar access is decided: published ICS links. Microsoft Graph is only needed if a
   future account doesn't allow publishing; it would be another `DataCalendar<Provider>` source.
 
