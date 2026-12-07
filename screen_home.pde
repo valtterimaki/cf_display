@@ -6,6 +6,8 @@
 // Over an hour left it's on the hour scale from the hour hand, under an hour on the
 // minute scale from the minute hand. A missed alarm shows nothing yet (PLAN.md §5).
 //
+// Minute tics: every 12 minutes from 8:00 to 17:00 (none between 5 and 8 on the dial), only those still ahead.
+//
 // Event dots: today's calendar events at their start time on the hour scale.
 // Filled = still to come, outlined = ended.
 //
@@ -19,16 +21,23 @@ class ScreenHome extends CoreScreen {
   // Distances from the center, from the Figma frame (720 × 720, center 360, 360).
   // Positive = toward the hand's tip, negative = the tail behind the center.
   final float TIC_FROM = 232, TIC_TO = 264, TIC_WIDTH = 4;   // round ends
+  // Minute tics every 12 minutes from 8:00 to 17:00, only for the time still ahead.
+  final int MINI_FIRST_HOUR = 8, MINI_LAST_HOUR = 17, MINI_STEP = 12;   // minutes
+  final float MINI_FROM = 239, MINI_TO = 247;
   final float HOUR_TIP = 118, HOUR_TAIL = -28, HOUR_TIP_WIDTH = 24, HOUR_TAIL_WIDTH = 26;
   final float SLOT_TIP = 70, SLOT_TAIL = -12, SLOT_TIP_WIDTH = 9.25, SLOT_TAIL_WIDTH = 10;  // dark slot in the hour hand
   final float MINUTE_TIP = 216, MINUTE_TAIL = -51, MINUTE_TIP_WIDTH = 10, MINUTE_TAIL_WIDTH = 14;
   final float SECOND_AT = 248, SECOND_WIDTH = 12, SECOND_LENGTH = 24, SECOND_RADIUS = 2;
   final float ARC_DIAMETER = 409;   // inner edge at 193, outer at 216
   final float ARC_WIDTH = 23;
+  final float MINUTE_ARC_GAP = radians(4.6);   // under an hour the arc starts this far past the minute hand
+  // Over an hour the arc gets a black stripe down its middle, a third of its width, like
+  // the hour hand's slot: open at the hand's end, closed at the far end.
+  final float STRIPE_WIDTH = ARC_WIDTH / 3;
   final float EVENT_AT = 176, EVENT_DIAMETER = 21, EVENT_LINE = 3;   // 24 px across with the outline
 
-  final float TIME_BASELINE = 689;        // both texts centered on x
-  final float COUNTDOWN_BASELINE = 488;
+  final float TIME_BASELINE = 687;        // both texts centered on x
+  final float COUNTDOWN_BASELINE = 487;
 
   void drawIntro() {
     nextPhase();
@@ -41,6 +50,7 @@ class ScreenHome extends CoreScreen {
     pushMatrix();
     translate(width / 2, height / 2);
     drawDial();
+    drawMiniTics(time);
     drawHands(time);
     drawTimerArc(time);
     drawEvents(time);
@@ -61,14 +71,30 @@ class ScreenHome extends CoreScreen {
   void drawDial() {
     noStroke();
     fill(CLOCK_TIC);
-    rectMode(CORNERS);
     for (int i = 0; i < 12; i++) {
-      pushMatrix();
-      rotate(i * TWO_PI / 12);
-      rect(-TIC_WIDTH / 2, -TIC_TO, TIC_WIDTH / 2, -TIC_FROM, TIC_WIDTH / 2);
-      popMatrix();
+      drawTic(i * TWO_PI / 12, TIC_FROM, TIC_TO);
     }
+  }
+
+  void drawMiniTics(LocalDateTime time) {
+    noStroke();
+    fill(CLOCK_TIC);
+    for (int hour = MINI_FIRST_HOUR; hour < MINI_LAST_HOUR; hour++) {
+      for (int minute = MINI_STEP; minute < 60; minute += MINI_STEP) {   // full hours have big tics
+        LocalDateTime tic = time.toLocalDate().atTime(hour, minute);
+        if (tic.isAfter(time)) drawTic(hourAngle(tic), MINI_FROM, MINI_TO);
+      }
+    }
+  }
+
+  /** A thin pill along a clock angle, from one distance to another. */
+  void drawTic(float angle, float from, float to) {
+    pushMatrix();
+    rotate(angle);
+    rectMode(CORNERS);
+    rect(-TIC_WIDTH / 2, -to, TIC_WIDTH / 2, -from, TIC_WIDTH / 2);
     rectMode(CORNER);
+    popMatrix();
   }
 
   void drawHands(LocalDateTime time) {
@@ -111,16 +137,26 @@ class ScreenHome extends CoreScreen {
     // The hands show the last whole second: measure the remaining time from there too,
     // or the arc's end would creep back during a second and jump when the hand moves.
     float remaining = timer.remaining(now()) + time.getNano() / 1e9;
-    float start = remaining < 3600 ? minuteAngle(time) : hourAngle(time);
-    float end = start + timerSweep(remaining);
+    boolean hourScale = remaining >= 3600;
+    float hand = hourScale ? hourAngle(time) : minuteAngle(time);
+    float start = hourScale ? hand : hand + MINUTE_ARC_GAP;
+    float end = hand + timerSweep(remaining);
     if (end - start < 0.001) return;   // P2D prints an error for a zero-sweep arc
 
     noFill();
+    strokeCap(SQUARE);
     stroke(CLOCK_TIMER);
     strokeWeight(ARC_WIDTH);
-    strokeCap(SQUARE);
     // arc() counts from 3 o'clock, clock angles from 12
     arc(0, 0, ARC_DIAMETER, ARC_DIAMETER, start - HALF_PI, end - HALF_PI);
+
+    if (!hourScale) return;
+    // The stripe stops one wall's width (also a third) before the arc's end
+    float stripeEnd = end - STRIPE_WIDTH / (ARC_DIAMETER / 2);
+    if (stripeEnd - start < 0.001) return;
+    stroke(BACKGROUND);
+    strokeWeight(STRIPE_WIDTH);
+    arc(0, 0, ARC_DIAMETER, ARC_DIAMETER, start - HALF_PI, stripeEnd - HALF_PI);
   }
 
   void drawTime(LocalDateTime time) {

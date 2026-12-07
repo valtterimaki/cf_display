@@ -26,8 +26,8 @@ CharFont fontChar;   // 30 px — character blocks
 
 // Home clock texts (screen_home.pde)
 final String CLOCK_FONT_FILE = "fonts/IosevkaCustom-SemiExtended.ttf";
-PFont fontHomeTime;    // 64 px — digital time
-PFont fontHomeTimer;   // 32 px — timer countdown
+PFont fontHomeTime;    // 45 px — digital time
+PFont fontHomeTimer;   // 30 px — timer countdown
 PFont fontWeather;     // 30 px — weather screen texts (same font)
 
 // Big numbers in Strelka Ultra (weather temperature). There's no font file, so each
@@ -75,8 +75,8 @@ void loadAssets() {
   fontDebug = createFont("Monospaced", 14);
 
   fontChar = loadCharFont(CHAR_FONT_FILE, 30);
-  fontHomeTime  = createFont(CLOCK_FONT_FILE, 64);
-  fontHomeTimer = createFont(CLOCK_FONT_FILE, 32);
+  fontHomeTime  = createFont(CLOCK_FONT_FILE, 45);
+  fontHomeTimer = createFont(CLOCK_FONT_FILE, 30);
   fontWeather   = createFont(CLOCK_FONT_FILE, 30);
 
   for (char c = '0'; c <= '9'; c++) loadBigGlyph(c, str(c));
