@@ -23,7 +23,7 @@ In `data/config.json`:
 In `cf_display.pde`, temporary edits only, so the target is on screen at those frames:
 
 - Target screen: `scheduler.setHome("<id>")`. The sketch wakes from sleep into home, so the target shows from the first seconds.
-- Needed state: set it right after creation, e.g. `timer = new CoreTimer(); timer.turn(25, 0); timer.startNow(0);`.
+- Needed state: set it right after creation, e.g. `timer = new CoreTimer(); timer.turn(25, 0); timer.startNow(0, 0);`.
 
 ## 3. Run
 

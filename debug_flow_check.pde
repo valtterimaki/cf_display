@@ -1,27 +1,28 @@
 // Self-check of the screen flow logic (timer, presence, visits). Runs at startup when debug is on.
 
 void flowSelfCheck() {
-  // Knob steps: 5 s up to 1 min, 1 min up to 60 min, 5 min above, max 10 h
-  selfCheck(CoreTimer.stepUp(55) == 60 && CoreTimer.stepUp(60) == 120, "timer steps around 1 min");
+  // Knob steps: 1 min up to 60 min, 5 min above, max 10 h; always to a whole step
+  selfCheck(CoreTimer.stepUp(0) == 60 && CoreTimer.stepUp(60) == 120, "timer steps by 1 min");
+  selfCheck(CoreTimer.stepUp(95) == 120 && CoreTimer.stepDown(95) == 60, "timer drops leftover seconds");
   selfCheck(CoreTimer.stepUp(3600) == 3900 && CoreTimer.stepDown(3900) == 3600, "timer steps above 60 min");
-  selfCheck(CoreTimer.stepDown(3600) == 3540 && CoreTimer.stepDown(60) == 55, "timer steps down");
+  selfCheck(CoreTimer.stepDown(3600) == 3540 && CoreTimer.stepDown(60) == 0, "timer steps down");
   selfCheck(CoreTimer.stepDown(3) == 0 && CoreTimer.stepUp(CoreTimer.MAX) == CoreTimer.MAX, "timer limits");
 
   // Starts 3 s after the last turn; turning while running pauses and adjusts the remaining time
   CoreTimer t = new CoreTimer();
   t.turn(1, 0);
-  t.update(2.9);
+  t.update(2.9, 0);
   selfCheck(t.state() == CoreTimer.State.ADJUSTING, "timer waits for the delay");
-  t.update(3);
-  selfCheck(t.state() == CoreTimer.State.RUNNING && t.remaining(5) == 3, "timer runs after the delay");
+  t.update(3, 0.25);   // starts at the next whole second, 0.75 s later
+  selfCheck(t.state() == CoreTimer.State.RUNNING && t.remaining(5) == 58.75, "timer runs after the delay, on a whole second");
   t.turn(1, 5);
-  selfCheck(t.state() == CoreTimer.State.ADJUSTING && t.remaining(6) == 8, "turning pauses and adjusts");
-  t.update(8);
-  selfCheck(!t.update(15.9) && t.update(16) && t.isRinging(), "timer rings at zero");
+  selfCheck(t.state() == CoreTimer.State.ADJUSTING && t.remaining(6) == 60, "turning pauses and adjusts");
+  t.update(8, 0);
+  selfCheck(!t.update(67.9, 0) && t.update(68, 0) && t.isRinging(), "timer rings at zero");
   t.clearAlarm();
   t.turn(1, 20);
   t.turn(-1, 21);
-  t.update(30);
+  t.update(30, 0);
   selfCheck(t.state() == CoreTimer.State.IDLE, "turning to zero resets");
 
   // Days start at 04:00

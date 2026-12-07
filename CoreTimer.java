@@ -7,7 +7,11 @@
  *   RINGING    reached zero, waiting for the alarm to be cleared
  *
  * Turning the knob while running pauses it and adjusts the remaining time.
- * Turning it down to zero resets it.
+ * Turning it down to zero resets it. The knob only sets whole minutes.
+ *
+ * Starting waits for the next wall-clock second, so the countdown's seconds change
+ * together with the clock's second hand. secondFraction = how far into the current
+ * wall-clock second it is (CoreClock.secondFraction()).
  */
 public class CoreTimer {
 
@@ -36,13 +40,13 @@ public class CoreTimer {
   }
 
   /** Start right away instead of waiting for the delay (leaving the set timer screen). */
-  public void startNow(float now) {
-    if (state == State.ADJUSTING) run(now);
+  public void startNow(float now, float secondFraction) {
+    if (state == State.ADJUSTING) run(now, secondFraction);
   }
 
   /** Call once per frame. Returns true on the frame the timer reaches zero. */
-  public boolean update(float now) {
-    if (state == State.ADJUSTING && now - lastTurn >= START_DELAY) run(now);
+  public boolean update(float now, float secondFraction) {
+    if (state == State.ADJUSTING && now - lastTurn >= START_DELAY) run(now, secondFraction);
     if (state == State.RUNNING && now >= endsAt) {
       state = State.RINGING;
       rangAt = endsAt;
@@ -96,22 +100,22 @@ public class CoreTimer {
     return now - rangAt;
   }
 
-  // --- knob steps: 5 s up to 1 min, 1 min up to 60 min, 5 min above ---
+  // --- knob steps: 1 min up to 60 min, 5 min above. A running timer's leftover
+  // seconds are dropped: each step lands on a whole step. ---
 
   static float stepUp(float value) {
-    if (value < 60) return Math.min(MAX, value + 5);
-    if (value < 3600) return Math.min(MAX, value + 60);
-    return Math.min(MAX, value + 300);
+    float step = value < 3600 ? 60 : 300;
+    return Math.min(MAX, ((float) Math.floor(value / step) + 1) * step);
   }
 
   static float stepDown(float value) {
-    if (value <= 60) return Math.max(0, value - 5);
-    if (value <= 3600) return value - 60;
-    return value - 300;
+    float step = value <= 3600 ? 60 : 300;
+    return Math.max(0, ((float) Math.ceil(value / step) - 1) * step);
   }
 
-  private void run(float now) {
-    endsAt = now + remaining;
+  private void run(float now, float secondFraction) {
+    // End on a whole wall-clock second: the full time shows until the next second, then counts down with it
+    endsAt = now + remaining + (1 - secondFraction) % 1;
     state = State.RUNNING;
     System.out.println("[timer] running, " + Math.round(remaining) + " s");
   }

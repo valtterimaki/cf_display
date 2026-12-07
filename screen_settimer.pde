@@ -44,7 +44,7 @@ class ScreenSetTimer extends CoreScreen {
     lastInput = now();
     if (action.type == HwAction.Type.ENCODER_TURN) timer.turn(action.value, now());
     if (action.type == HwAction.Type.TIMER_BUTTON) {
-      timer.startNow(now());
+      timer.startNow(now(), CoreClock.secondFraction());
       scheduler.interrupt("home", now());
     }
   }

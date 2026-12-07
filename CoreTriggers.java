@@ -57,7 +57,7 @@ public class CoreTriggers {
     }
 
     // While asleep the alarm waits: wake() shows it after the welcome
-    if (timer.update(now) && !presence.isAsleep()) scheduler.interrupt("alarm", now);
+    if (timer.update(now, CoreClock.secondFraction()) && !presence.isAsleep()) scheduler.interrupt("alarm", now);
 
     if (browseIndex >= 0 && now - lastBrowseTurn >= BROWSE_DELAY) {
       String id = browseList().get(browseIndex);

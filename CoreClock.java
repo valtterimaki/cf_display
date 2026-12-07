@@ -22,6 +22,11 @@ public class CoreClock {
     return LocalDateTime.now().plus(offset);
   }
 
+  /** How far into the current second it is, 0 to 1. */
+  public static float secondFraction() {
+    return now().getNano() / 1e9f;
+  }
+
   public static LocalDate today() {
     return now().toLocalDate();
   }
