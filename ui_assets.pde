@@ -96,6 +96,12 @@ void loadAssets() {
   videoRooster = loadVideo("rooster", 50, false);
   mapFrame = loadJSONObject("map/map.json");
   mapShape = loadMapShape("map/" + mapFrame.getString("svg"));
+  // P2D turns the shape into GPU triangles the first time it's drawn: hundreds of ms for
+  // the map. Done here, so the bus intro doesn't stall and skip its first part.
+  int warmStart = millis();
+  shape(mapShape);
+  background(BACKGROUND);
+  println("[assets] map first draw " + (millis() - warmStart) + " ms");
   println("[assets] map " + mapFrame.getString("svg") + ": " + mapShape.getChildCount() + " layers");
   makeGradientClouds();   // weather "some clouds" and "cloudy" images (screen_weather.pde)
 

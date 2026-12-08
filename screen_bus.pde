@@ -1,15 +1,19 @@
 // Bus timetables (docs/bus.md): a map around the stop, later with live line 8 buses
 // and the next departures.
 //
-// Step 4: the map (one retained PShape from ui_assets.pde), the stop marker and the
-// camera. For now the camera only shows itself off: fully zoomed out, then it zooms
-// in on the stop. No intro or outro yet.
+// The map (one retained PShape from ui_assets.pde), the stop marker and the camera.
+// Intro: window blinds open from black to the fully zoomed-out map. Then the camera
+// shows itself off: it zooms in on the stop. No outro yet.
 
 class ScreenBus extends CoreScreen {
 
   final float MAIN_LENGTH = 15;
   final float ZOOM_START = 2, ZOOM_DURATION = 4;   // seconds
   final float STOP_ZOOM = 8;
+
+  // Intro: 60 full-width black blinds, all shrinking to nothing together
+  final float BLIND_HEIGHT = 12;           // 60 blinds down 720 px
+  final float BLINDS_LENGTH = 0.3;         // seconds
 
   // Kauppatori B3, line 8 toward Runosmäki (the map's centre)
   final double STOP_LAT = 60.45054, STOP_LON = 22.26705;
@@ -20,7 +24,12 @@ class ScreenBus extends CoreScreen {
     mapFrame.getFloat("sizePx"), mapFrame.getFloat("squash"), width, height);
 
   void drawIntro() {
-    nextPhase();
+    moveCamera();   // the zoom starts in MAIN, so here it's fully zoomed out
+    background(BACKGROUND);
+    drawMap();
+    drawStop();
+    drawBlinds();
+    if (tl.t() >= BLINDS_LENGTH) nextPhase();
   }
 
   void drawMain() {
@@ -46,6 +55,18 @@ class ScreenBus extends CoreScreen {
     camera.x = lerp(camera.mapWidth / 2, stopX, p);
     camera.y = lerp(camera.mapHeight / 2, stopY, p);
     camera.clamp();
+  }
+
+  /** Black over the part of each blind that isn't open yet: the map is drawn only once. */
+  void drawBlinds() {
+    pushStyle();
+    noStroke();
+    fill(BACKGROUND);
+    float open = tl.progress(0, BLINDS_LENGTH);   // linear while tuning
+    for (int i = 0; i * BLIND_HEIGHT < height; i++) {
+      if (open < 1) rect(0, i * BLIND_HEIGHT, width, (1 - open) * BLIND_HEIGHT);
+    }
+    popStyle();
   }
 
   /** The map with the camera's transform: the same maths as camera.screenX/Y. */

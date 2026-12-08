@@ -5,8 +5,8 @@ live line 8 buses on it, and the next departures. Work in progress, see the step
 
 ## The screen (agreed design, 2026-12-08)
 
-- **Intro: window blinds.** The screen starts black. About 20 vertical blinds (36 px
-  each) wipe open from black to the map, staggered. Cheap: the map is drawn once, then
+- **Intro: window blinds.** The screen starts black: 60 full-width black blinds (12 px
+  tall each) shrink to nothing together, showing the map. Cheap: the map is drawn once, then
   black rects cover the part of each blind not open yet. (A per-stroke "drawing on"
   intro was considered and dropped: every line redrawn every frame is too heavy for
   the Pi, see below.)
@@ -153,7 +153,9 @@ the real geometry, not a road map.
    `debug_flow_check.pde`. `map_exp.svg` loads ("Ignoring <clipPath> tag", 2 layers:
    no ids). It's still the old 720 × 720 frame, so it no longer lines up with the camera.
    Left: evenodd holes (look), the frame rate on the Pi, squash and zoom by eye.
-5. Intro: window blinds (about 20 vertical, staggered wipes from black).
+5. Intro: window blinds (60 horizontal, from black). 🔶 Built (2026-12-08):
+   60 full-width black blinds, 12 px tall, all shrinking to 0 height together (top
+   edge stays), 0.3 s linear, on the fully zoomed-out map. Timing and easing to be tuned.
 6. `DataBus` + `DataBusFake`: departures, vehicle positions and headings.
 7. `DataBusFoli`: departures from stop 1913 and live line 8 positions (`sources.bus`).
    Measure how often positions change.
