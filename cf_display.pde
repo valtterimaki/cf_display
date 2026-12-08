@@ -42,6 +42,7 @@ void setup() {
   store = new DataStore();
   store.addSource(createWeatherSource(config.getString("sources.weather", "fake")));
   store.addSource(createCalendarSource(config.getString("sources.calendar", "fake")));
+  store.addSource(createBusSource(config.getString("sources.bus", "fake")));
 
   // After starting the sources, so their first fetch runs while fonts load
   loadAssets();
@@ -119,6 +120,11 @@ DataSource createCalendarSource(String type) {
   if (type.equals("ics")) return new DataCalendarIcs(store, config.getArray("calendars"));
   if (!type.equals("fake")) println("[data] WARNING: unknown calendar source '" + type + "', using fake");
   return new DataCalendarFake(store);
+}
+
+DataSource createBusSource(String type) {
+  if (!type.equals("fake")) println("[data] WARNING: unknown bus source '" + type + "', using fake");
+  return new DataBusFake(store);
 }
 
 // --- hardware and input ---

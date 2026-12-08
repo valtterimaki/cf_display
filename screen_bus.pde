@@ -15,9 +15,6 @@ class ScreenBus extends CoreScreen {
   final float BLIND_HEIGHT = 12;           // 60 blinds down 720 px
   final float BLINDS_LENGTH = 0.3;         // seconds
 
-  // Kauppatori B3, line 8 toward Runosmäki (the map's centre)
-  final double STOP_LAT = 60.45054, STOP_LON = 22.26705;
-
   CoreMapCamera camera = new CoreMapCamera(
     mapFrame.getDouble("centerLat"), mapFrame.getDouble("centerLon"),
     mapFrame.getFloat("metresAcross"), mapFrame.getFloat("metresTall"),
@@ -46,8 +43,8 @@ class ScreenBus extends CoreScreen {
 
   /** Zoomed out on the whole map, then in on the stop. */
   void moveCamera() {
-    float stopX = camera.mapX(STOP_LAT, STOP_LON);
-    float stopY = camera.mapY(STOP_LAT, STOP_LON);
+    float stopX = camera.mapX(DataBus.STOP_LAT, DataBus.STOP_LON);
+    float stopY = camera.mapY(DataBus.STOP_LAT, DataBus.STOP_LON);
     float p = CoreEase.inOutCubic(tl.progress(ZOOM_START, ZOOM_DURATION));
     float zoomedOut = camera.minZoom();
     // Zoom changes by the same ratio every frame, so going 1× → 3× feels even
@@ -80,8 +77,8 @@ class ScreenBus extends CoreScreen {
   }
 
   void drawStop() {
-    float x = camera.screenX(camera.mapX(STOP_LAT, STOP_LON));
-    float y = camera.screenY(camera.mapY(STOP_LAT, STOP_LON));
+    float x = camera.screenX(camera.mapX(DataBus.STOP_LAT, DataBus.STOP_LON));
+    float y = camera.screenY(camera.mapY(DataBus.STOP_LAT, DataBus.STOP_LON));
     pushStyle();
     noStroke();
     fill(YELLOW);

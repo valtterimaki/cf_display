@@ -6,7 +6,8 @@
   "capture": [],
   "sources": {
     "weather": "fmi",
-    "calendar": "fake"
+    "calendar": "fake",
+    "bus": "fake"
   },
   "weather": {
     "latitude": 60.451,

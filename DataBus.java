@@ -1,0 +1,49 @@
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Line 8 at the stop: the next departures and where the buses are now (docs/bus.md).
+ * Immutable: sources create a new one on every update.
+ */
+public class DataBus {
+
+  /** Kauppatori B3 (Föli stop 1913): line 8 toward Runosmäki leaves from here. */
+  public static final double STOP_LAT = 60.45054, STOP_LON = 22.26705;
+
+  /** One departure from the stop. */
+  public static class Departure {
+    public final String line;          // "8"
+    public final String destination;   // "Runosmäki"
+    public final LocalDateTime time;   // expected (live) time if known, else timetable
+
+    public Departure(String line, String destination, LocalDateTime time) {
+      this.line = line;
+      this.destination = destination;
+      this.time = time;
+    }
+  }
+
+  /** One bus on the move. */
+  public static class Vehicle {
+    public final String id;          // the same bus keeps its id between updates
+    public final String line;
+    public final double lat, lon;
+    public final float heading;      // degrees: 0 = north, 90 = east
+
+    public Vehicle(String id, String line, double lat, double lon, float heading) {
+      this.id = id;
+      this.line = line;
+      this.lat = lat;
+      this.lon = lon;
+      this.heading = heading;
+    }
+  }
+
+  public final List<Departure> departures;   // sorted by time
+  public final List<Vehicle> vehicles;
+
+  public DataBus(List<Departure> departures, List<Vehicle> vehicles) {
+    this.departures = List.copyOf(departures);
+    this.vehicles = List.copyOf(vehicles);
+  }
+}

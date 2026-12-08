@@ -156,7 +156,12 @@ the real geometry, not a road map.
 5. Intro: window blinds (60 horizontal, from black). 🔶 Built (2026-12-08):
    60 full-width black blinds, 12 px tall, all shrinking to 0 height together (top
    edge stays), 0.3 s linear, on the fully zoomed-out map. Timing and easing to be tuned.
-6. `DataBus` + `DataBusFake`: departures, vehicle positions and headings.
+6. `DataBus` + `DataBusFake`: departures, vehicle positions and headings. 🔶 Built
+   (2026-12-08): `store.bus()` holds the next departures (line, destination, time) and
+   the vehicles (id, line, lat/lon, heading). The stop's lat/lon is `DataBus.STOP_LAT/LON`.
+   The fake (`"sources": {"bus": "fake"}`, the default) fetches every 3 s: departures
+   every 12 min, and two buses driving a straight 3 km line through the stop at 8 m/s,
+   heading 330°, so they're outside the map part of the time.
 7. `DataBusFoli`: departures from stop 1913 and live line 8 positions (`sources.bus`).
    Measure how often positions change.
 8. Overlays: buses gliding between positions, camera fit to stop + nearest bus (clamped

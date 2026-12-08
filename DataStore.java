@@ -15,6 +15,7 @@ public class DataStore {
 
   private volatile DataWeather weather = null;
   private volatile DataCalendar calendar = null;
+  private volatile DataBus bus = null;
 
   private final List<DataSource> sources = new CopyOnWriteArrayList<>();
 
@@ -55,5 +56,13 @@ public class DataStore {
 
   public void setCalendar(DataCalendar calendar) {
     this.calendar = calendar;
+  }
+
+  public DataBus bus() {
+    return bus;
+  }
+
+  public void setBus(DataBus bus) {
+    this.bus = bus;
   }
 }
