@@ -15,3 +15,6 @@ AE/
 
 # Screenshots from config "capture"
 capture/
+
+# Raw OpenStreetMap download (scripts/map-download.py), rebuilt on demand
+map-src/

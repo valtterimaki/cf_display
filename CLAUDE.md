@@ -15,6 +15,7 @@ builds and runs it itself. See [PLAN.md](PLAN.md) for the full plan and history 
 
 Read the matching doc before working on:
 
+- **Bus** (the bus screen, its map SVG, Föli data): [docs/bus.md](docs/bus.md)
 - **Calendar** (`DataCalendar*`, `screen_calendar.pde`, ICS feeds, the timeline): [docs/calendar.md](docs/calendar.md)
 - **Character blocks** (`char_block.pde`, any Block-based screen, the char font): [docs/char-blocks.md](docs/char-blocks.md)
 - **CRT effect** (`fx_crt.pde`, `CoreCrt`, `data/shaders/crt.frag`, `data/crt.json`): [docs/crt.md](docs/crt.md)
