@@ -15,7 +15,7 @@ builds and runs it itself. See [PLAN.md](PLAN.md) for the full plan and history 
 
 Read the matching doc before working on:
 
-- **Bus** (the bus screen, its map SVG, Föli data): [docs/bus.md](docs/bus.md)
+- **Bus** (`screen_bus.pde`, `CoreMapCamera`, `DataBus*`, the map in `data/map/`, Föli data): [docs/bus.md](docs/bus.md)
 - **Calendar** (`DataCalendar*`, `screen_calendar.pde`, ICS feeds, the timeline): [docs/calendar.md](docs/calendar.md)
 - **Character blocks** (`char_block.pde`, any Block-based screen, the char font): [docs/char-blocks.md](docs/char-blocks.md)
 - **CRT effect** (`fx_crt.pde`, `CoreCrt`, `data/shaders/crt.frag`, `data/crt.json`): [docs/crt.md](docs/crt.md)
@@ -167,7 +167,8 @@ Claude can't see the Pi. [docs/pi.md](docs/pi.md) is the only record of its real
 
 Steps 0–7 and 9 of PLAN.md are done; step 8 (Raspberry Pi) is in progress ([docs/pi.md](docs/pi.md)).
 The final screen flow structure is in (home, visits, rotation, timer, sleep/wake, browsing),
-with placeholder content. All open items are listed in [PLAN.md §5 Open issues](PLAN.md).
+with placeholder content. Real screens so far: home, calendar, weather, and the bus screen
+(in progress, [docs/bus.md](docs/bus.md)). All open items are listed in [PLAN.md §5 Open issues](PLAN.md).
 
 ## Agent skills
 

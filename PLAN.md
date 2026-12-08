@@ -329,6 +329,8 @@ them when done. Details can live in a topic doc, linked from here.
 
 - **Mac run** (step 0) not verified yet.
 - **Real screen content:** most screens are still placeholders.
+- **Bus screen:** departure list, other stops, labels, outro and the bus/stop look need
+  a design; frame rate on the Pi to measure. List in [docs/bus.md](docs/bus.md) ("Open").
 - **Calendar fetch failure warning** needs a design ([docs/calendar.md](docs/calendar.md)).
 - **Display:** HDMI or DSI? Affects Pi config in step 8.
 - ~~**Calendar:** Graph or ICS?~~ Decided: ICS links (see 2.7). Client accounts

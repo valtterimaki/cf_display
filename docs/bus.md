@@ -3,6 +3,42 @@
 The bus timetables screen (`"bus"` in the rotation, from 14:00): a map around the stop,
 live line 8 buses on it, and the next departures. Work in progress, see the steps below.
 
+## Current state (2026-12-08)
+
+Steps 1–7 and the first half of step 8 are built and committed. On screen: blinds
+intro, the Figma-styled map, the stop, live line 8 buses gliding, the camera fitting the
+stop and the next bus, edge arrows for buses outside the view. Not yet: other stops,
+labels, the departure list (waiting for the design), an outro, the Pi measurement.
+
+Files:
+
+| File | What |
+|---|---|
+| `screen_bus.pde` | the screen: intro blinds, camera moves, bus glides, drawing |
+| `CoreMapCamera.java` | lat/lon → map px → screen px, zoom, squash, `fit()`, `clamp()` |
+| `DataBus.java` | the data: departures (with `vehicleId`), vehicles; `STOP_LAT/LON` |
+| `DataBusFake.java`, `DataBusFoli.java` | sources, `"sources": {"bus": "fake" / "foli"}` |
+| `ui_assets.pde` | `mapFrame` (map.json), `mapShape`; `loadMapShape()`, warm-up draw |
+| `data/map/map.json` | frame numbers, `svg` (which file), `squash` |
+| `data/map/map_exp.svg` | the Figma export in use; `map.svg` is the script-built base |
+| `scripts/map-download.py`, `scripts/map-build.sh` | rebuild `map.svg` from OSM + city data |
+| `debug_flow_check.pde` | self-checks: camera clamp and fit, bus headings |
+
+Tuning knobs:
+
+- `squash` in `map.json`: the tilted look (0.71). Below about 0.67 the 1.5 km tall
+  map no longer fills the screen fully zoomed out (the camera then zooms in a bit).
+- `screen_bus.pde`: `BLIND_HEIGHT` (12 px), `BLINDS_LENGTH` (0.3 s, linear);
+  `ZOOM_START` (2 s), `ZOOM_DURATION` (4 s, inOutCubic); `MAX_ZOOM` (8×);
+  `FIT_MARGIN` (80 px); `FIRST_GLIDE` (15 s); `ARROW_INSET` (24 px); `MAIN_LENGTH` (15 s).
+  Stop dot: `YELLOW` 14 px; buses: `WHITE` 12 px dot, 18 px heading line, 3 px wide.
+- Map colours and stroke widths: in Figma, then export over `data/map/map_exp.svg`
+  (see "Editing in Figma"). Strokes grow with the zoom (8× zoom = 8× wider).
+- To look at it: press 4 (bus is the 4th in the rotation), or for a capture set
+  `scheduler.setHome("bus")` temporarily (the `look` skill).
+- With `"foli"` the camera often stays zoomed out: the next bus is usually still
+  outside the 1 km map (then an edge arrow shows where it is).
+
 ## The screen (agreed design, 2026-12-08)
 
 - **Intro: window blinds.** The screen starts black: 60 full-width black blinds (12 px
@@ -151,8 +187,8 @@ the real geometry, not a road map.
    elements, city 1764 street areas), `CoreMapCamera.java`, `screen_bus.pde`: 2 s fully
    zoomed out, then 4 s zoom to 3× on the stop. Camera self-check in
    `debug_flow_check.pde`. `map_exp.svg` loads ("Ignoring <clipPath> tag", 2 layers:
-   no ids). It's still the old 720 × 720 frame, so it no longer lines up with the camera.
-   Left: evenodd holes (look), the frame rate on the Pi, squash and zoom by eye.
+   no ids). Since then re-exported at 720 × 1080 and in use (see "Editing in Figma").
+   Left: the frame rate on the Pi, squash and zoom by eye.
 5. Intro: window blinds (60 horizontal, from black). 🔶 Built (2026-12-08):
    60 full-width black blinds, 12 px tall, all shrinking to 0 height together (top
    edge stays), 0.3 s linear, on the fully zoomed-out map. Timing and easing to be tuned.
@@ -189,9 +225,16 @@ the real geometry, not a road map.
 9. Docs: this file, CLAUDE.md, `config.example.json`, PLAN.md.
 
 Open:
-- Map full screen with the list on top, or a separate strip for the list.
-- Zoom range (how close it zooms; zooming out past 1 km needs a bigger download:
-  `metresAcross` in `map.json`, then rebuild).
-- Whether the camera keeps following the bus or only moves at the start.
-- Stroke width when zoomed (thickens, or constant).
-- Squash amount for the tilted view (tune by eye).
+- Departure list: map full screen with the list on top, or a separate strip; what a
+  row shows (time, minutes left, live or timetable).
+- Other stops: none, all 26 Kauppatori stop points, or a few (which).
+- Labels: what they name (stop, next bus, streets, landmarks).
+- Look of the stop, buses and arrows (placeholders now: yellow dot, white dots).
+- Outro (none yet: the screen just ends).
+- Zoom range (max 8× now; zooming out past the map needs a bigger download:
+  `metresAcross` / `metresTall` in `map.json`, then rebuild).
+- The camera keeps following the bus for now; or only move at the start.
+- Stroke width when zoomed (thickens now, or constant).
+- Squash amount for the tilted view (0.71, tune by eye).
+- Frame rate on the Pi (the map is 3400 paths, 1.2 MB; first draw ~1 s on the Mac,
+  done at startup).
