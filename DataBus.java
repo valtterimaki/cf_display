@@ -28,7 +28,7 @@ public class DataBus {
     public final String id;          // the same bus keeps its id between updates
     public final String line;
     public final double lat, lon;
-    public final float heading;      // degrees: 0 = north, 90 = east
+    public final float heading;      // degrees: 0 = north, 90 = east; NaN = not known yet
 
     public Vehicle(String id, String line, double lat, double lon, float heading) {
       this.id = id;

@@ -38,6 +38,10 @@ void flowSelfCheck() {
   selfCheck(!rules.rotationNow(day.plusHours(13).plusMinutes(59)).contains("bus"), "no bus before 14:00");
   selfCheck(rules.rotationNow(day.plusHours(14)).contains("bus"), "bus from 14:00");
 
+  // Bus headings from movement
+  selfCheck(DataBusFoli.heading(1, 0) == 0 && DataBusFoli.heading(0, 1) == 90, "heading north and east");
+  selfCheck(DataBusFoli.heading(-1, 0) == 180 && DataBusFoli.heading(0, -1) == 270, "heading south and west");
+
   // Bus map camera: 1 km × 1.5 km map, 720 px wide, squashed to half height
   CoreMapCamera cam = new CoreMapCamera(60, 22, 1000, 1500, 720, 0.5, 720, 720);
   selfCheck(cam.mapX(60, 22) == 360 && cam.mapY(60, 22) == 540, "map centre is the frame centre");

@@ -123,6 +123,7 @@ DataSource createCalendarSource(String type) {
 }
 
 DataSource createBusSource(String type) {
+  if (type.equals("foli")) return new DataBusFoli(store);
   if (!type.equals("fake")) println("[data] WARNING: unknown bus source '" + type + "', using fake");
   return new DataBusFake(store);
 }

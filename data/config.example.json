@@ -7,7 +7,7 @@
   "sources": {
     "weather": "fmi",
     "calendar": "fake",
-    "bus": "fake"
+    "bus": "foli"
   },
   "weather": {
     "latitude": 60.451,

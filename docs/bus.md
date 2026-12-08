@@ -163,7 +163,18 @@ the real geometry, not a road map.
    every 12 min, and two buses driving a straight 3 km line through the stop at 8 m/s,
    heading 330°, so they're outside the map part of the time.
 7. `DataBusFoli`: departures from stop 1913 and live line 8 positions (`sources.bus`).
-   Measure how often positions change.
+   Measure how often positions change. 🔶 Built (2026-12-08), `"sources": {"bus": "foli"}`:
+   - Only the stop feed, `https://data.foli.fi/siri/sm/1913` (JSON, about 5 KB): each
+     coming departure (`expecteddeparturetime`, epoch seconds), and for monitored ones
+     the live lat/lon and `vehicleref` of the bus that will drive it, even while it's
+     still driving the other way before turning. Unmonitored departures leave those
+     keys out. Fetched every 5 s.
+   - Not the all-vehicles feed `/siri/vm`: 1 MB of JSON per call (176 KB gzipped, sent
+     gzipped even unasked), too heavy for the Pi every few seconds.
+   - No headings in either feed (`bearing` is missing for every vehicle): worked out
+     from how a bus moved since the last fetch; NaN until it has moved 5 m.
+   - Positions change about every 15 s (`recordedattime` steps of 15 s, measured
+     2026-12-08). The screen glides between them (step 8).
 8. Overlays: buses gliding between positions, camera fit to stop + nearest bus (clamped
    at the map edge), edge arrows for buses outside the map, other stops, labels with
    packing, the departure list.
