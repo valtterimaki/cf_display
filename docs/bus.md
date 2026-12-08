@@ -183,7 +183,9 @@ the real geometry, not a road map.
    The camera fits the stop and the bus of the next departure (`Departure.vehicleId`,
    80 px margin, at most 8×) and keeps following it as it glides; a bus outside the
    map gives the fully zoomed-out view. Fit self-check in `debug_flow_check.pde`.
-   Left: edge arrows, other stops, labels, the departure list.
+   Edge arrows: a bus outside the view is a white triangle 24 px inside the screen
+   edge, on the line from the screen's middle toward the bus.
+   Left: other stops, labels, the departure list.
 9. Docs: this file, CLAUDE.md, `config.example.json`, PLAN.md.
 
 Open:

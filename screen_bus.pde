@@ -16,6 +16,7 @@ class ScreenBus extends CoreScreen {
   final float MAX_ZOOM = 8;          // with no bus, or a bus right at the stop
   final float FIT_MARGIN = 80;       // screen px kept around the stop and the bus
   final float FIRST_GLIDE = 15;      // seconds, before a bus's update rate is known
+  final float ARROW_INSET = 24;      // screen px from the edge to an off-screen bus's arrow
 
   // Intro: 60 full-width black blinds, all shrinking to nothing together
   final float BLIND_HEIGHT = 12;           // 60 blinds down 720 px
@@ -163,12 +164,19 @@ class ScreenBus extends CoreScreen {
     popStyle();
   }
 
-  /** Each bus: a dot, with a short line toward where it's heading once that's known. */
+  /**
+   * Each bus: a dot, with a short line toward where it's heading once that's known.
+   * A bus outside the view is an arrow at the edge instead, pointing at it.
+   */
   void drawBuses() {
     pushStyle();
     for (Glide g : glides.values()) {
       float x = camera.screenX(g.x());
       float y = camera.screenY(g.y());
+      if (x < 0 || x > width || y < 0 || y > height) {
+        drawEdgeArrow(x, y);
+        continue;
+      }
       if (!Float.isNaN(g.heading)) {
         // Heading on the squashed map: north is up, so y shrinks by the squash too
         float dx = sin(radians(g.heading));
@@ -183,5 +191,19 @@ class ScreenBus extends CoreScreen {
       circle(x, y, 12);
     }
     popStyle();
+  }
+
+  /** An arrow just inside the screen edge, on the line from the middle to (x, y). */
+  void drawEdgeArrow(float x, float y) {
+    float dx = x - width / 2, dy = y - height / 2;
+    // Shrink the line until it ends on the inset rectangle (whichever side it hits first)
+    float t = min((width / 2 - ARROW_INSET) / abs(dx), (height / 2 - ARROW_INSET) / abs(dy));
+    pushMatrix();
+    translate(width / 2 + dx * t, height / 2 + dy * t);
+    rotate(atan2(dy, dx));
+    noStroke();
+    fill(WHITE);
+    triangle(12, 0, -8, -9, -8, 9);   // points along +x, rotated toward the bus
+    popMatrix();
   }
 }
