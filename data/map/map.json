@@ -4,6 +4,6 @@
   "metresAcross": 1000,
   "metresTall": 1500,
   "sizePx": 720,
-  "svg": "map.svg",
+  "svg": "map_exp.svg",
   "squash": 0.71
 }

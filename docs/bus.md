@@ -123,6 +123,12 @@ the real geometry, not a road map.
 - The sketch should take the SVG file name from `map.json`, so `map.svg` and a Figma
   export can be swapped.
 - Keep the map flat (top-down) in Figma: the tilted view is done in code.
+- Figma writes `fill="none"` on the root `<svg>`, and Processing then draws nothing at
+  all (not even strokes). `loadMapShape()` in `ui_assets.pde` removes it when loading.
+- Strokes under about 1 px hardly show when fully zoomed out (P2D can't draw thinner
+  than a pixel); zoomed in they grow with the zoom.
+- In use since 2026-12-08: `map_exp.svg` (720 × 1080, black fills, 0.6 px `#FFC846`
+  strokes, no layer ids).
 
 ## Steps
 

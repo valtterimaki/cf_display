@@ -9,7 +9,7 @@ class ScreenBus extends CoreScreen {
 
   final float MAIN_LENGTH = 15;
   final float ZOOM_START = 2, ZOOM_DURATION = 4;   // seconds
-  final float STOP_ZOOM = 3;
+  final float STOP_ZOOM = 8;
 
   // Kauppatori B3, line 8 toward Runosmäki (the map's centre)
   final double STOP_LAT = 60.45054, STOP_LON = 22.26705;

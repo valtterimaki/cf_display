@@ -1,3 +1,7 @@
+import processing.opengl.PGraphicsOpenGL;
+import processing.opengl.PShapeOpenGL;
+
+
 // Fonts (and later images, shaders...) shared by all screens.
 //
 // Everything is loaded once in setup() by loadAssets(), before any screen starts.
@@ -91,7 +95,7 @@ void loadAssets() {
 
   videoRooster = loadVideo("rooster", 50, false);
   mapFrame = loadJSONObject("map/map.json");
-  mapShape = loadShape("map/" + mapFrame.getString("svg"));
+  mapShape = loadMapShape("map/" + mapFrame.getString("svg"));
   println("[assets] map " + mapFrame.getString("svg") + ": " + mapShape.getChildCount() + " layers");
   makeGradientClouds();   // weather "some clouds" and "cloudy" images (screen_weather.pde)
 
@@ -100,6 +104,14 @@ void loadAssets() {
   loadLineSettings();   // line-built weather images (ui_condition_lines.pde)
 
   println("[assets] loaded in " + (millis() - startMillis) + " ms");
+}
+
+// Figma's SVG export puts fill="none" on the root <svg>, and Processing then draws
+// none of the shapes, not even their strokes. So the file is read as text, that one
+// attribute removed, and the result made into a retained P2D shape like loadShape() does.
+PShape loadMapShape(String file) {
+  String text = join(loadStrings(file), "\n").replaceFirst("(<svg[^>]*?) fill=\"none\"", "$1");
+  return PShapeOpenGL.createShape((PGraphicsOpenGL) g, new PShapeSVG(parseXML(text)));
 }
 
 void loadBigGlyph(char c, String file) {
