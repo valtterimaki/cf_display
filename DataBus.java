@@ -15,11 +15,13 @@ public class DataBus {
     public final String line;          // "8"
     public final String destination;   // "Runosmäki"
     public final LocalDateTime time;   // expected (live) time if known, else timetable
+    public final String vehicleId;     // the bus that will drive it (a Vehicle's id), null if not known
 
-    public Departure(String line, String destination, LocalDateTime time) {
+    public Departure(String line, String destination, LocalDateTime time, String vehicleId) {
       this.line = line;
       this.destination = destination;
       this.time = time;
+      this.vehicleId = vehicleId;
     }
   }
 

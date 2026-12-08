@@ -52,6 +52,10 @@ void flowSelfCheck() {
   // squashed 1080 px tall map is 540 px: zooms in to 4/3 to fill 720, then 540 map px fill the width
   selfCheck(abs(cam.zoom - 4 / 3.0) < 0.001 && abs(cam.screenX(0)) < 0.01 && abs(cam.screenY(0)) < 0.01,
             "camera never shows the map edge");
+  cam.fit(300, 500, 420, 500, 0, 8);   // 120 px across fills 720 px: 6×
+  selfCheck(cam.zoom == 6 && cam.x == 360 && cam.y == 500, "camera fits two points");
+  cam.fit(360, 500, 360, 500, 0, 8);
+  selfCheck(cam.zoom == 8, "camera fit stops at the max zoom");
 
   // Event alert from 15 min before an event until 10 min after it started; all-day events don't count
   DataStore calendarStore = new DataStore();

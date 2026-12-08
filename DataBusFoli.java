@@ -67,11 +67,10 @@ public class DataBusFoli extends DataSource {
 
       long seconds = r.getLong("expecteddeparturetime", r.getLong("aimeddeparturetime", 0));
       LocalDateTime time = LocalDateTime.ofInstant(Instant.ofEpochSecond(seconds), ZoneId.systemDefault());
-      departures.add(new DataBus.Departure(LINE, r.getString("destinationdisplay", ""), time));
-
-      // Monitored departures carry their bus's position; the others leave the keys out
-      String id = r.getString("vehicleref", null);
-      if (id == null || !r.hasKey("latitude")) continue;
+      // Monitored departures carry their bus and its position; the others leave the keys out
+      String id = r.hasKey("latitude") ? r.getString("vehicleref", null) : null;
+      departures.add(new DataBus.Departure(LINE, r.getString("destinationdisplay", ""), time, id));
+      if (id == null) continue;
       if (vehicles.stream().anyMatch(v -> v.id.equals(id))) continue;
       double lat = r.getDouble("latitude"), lon = r.getDouble("longitude");
       vehicles.add(new DataBus.Vehicle(id, LINE, lat, lon, newHeading(lastSeen.get(id), lat, lon)));

@@ -61,6 +61,20 @@ public class CoreMapCamera {
     return Math.max(screenWidth / mapWidth, screenHeight / (mapHeight * squash));
   }
 
+  /**
+   * Zoom and centre so the map points (x1, y1) and (x2, y2) both show, with `margin`
+   * screen pixels around them, zoomed in at most `maxZoom`. Then clamp(): if they're
+   * too far apart, the map's edge still never shows.
+   */
+  public void fit(float x1, float y1, float x2, float y2, float margin, float maxZoom) {
+    float across = Math.max(Math.abs(x2 - x1), 0.001f);            // in map pixels
+    float down = Math.max(Math.abs(y2 - y1) * squash, 0.001f);     // squashed, as on screen
+    zoom = Math.min(maxZoom, Math.min((screenWidth - 2 * margin) / across, (screenHeight - 2 * margin) / down));
+    x = (x1 + x2) / 2;
+    y = (y1 + y2) / 2;
+    clamp();
+  }
+
   /** Keeps the map's edge off screen: zooms in to minZoom() and moves the centre inside. */
   public void clamp() {
     zoom = Math.max(zoom, minZoom());

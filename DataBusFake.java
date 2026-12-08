@@ -32,24 +32,27 @@ public class DataBusFake extends DataSource {
 
     LocalDateTime now = CoreClock.now();
 
-    // The next five departures, on the minutes 2, 14, 26... past the hour
-    List<DataBus.Departure> departures = new ArrayList<>();
-    LocalDateTime time = now.truncatedTo(ChronoUnit.HOURS).plusMinutes(2);
-    while (departures.size() < 5) {
-      if (time.isAfter(now)) departures.add(new DataBus.Departure("8", "Runosmäki", time));
-      time = time.plusMinutes(DEPARTURE_EVERY);
-    }
-
-    // Two buses half the route apart, each starting again at the far end
+    // Two buses half the route apart, each starting again at the far end.
+    // The one still before the stop (along < 0) drives the next departure.
     float seconds = now.toLocalTime().toSecondOfDay();
     List<DataBus.Vehicle> vehicles = new ArrayList<>();
+    String next = null;
     for (int i = 0; i < 2; i++) {
       float along = (seconds * SPEED + i * ROUTE_LENGTH / 2) % ROUTE_LENGTH - ROUTE_LENGTH / 2;
+      if (along < 0) next = "fake" + i;
       double north = along * Math.cos(Math.toRadians(HEADING));
       double east = along * Math.sin(Math.toRadians(HEADING));
       double lat = DataBus.STOP_LAT + north / METRES_PER_DEGREE;
       double lon = DataBus.STOP_LON + east / (METRES_PER_DEGREE * Math.cos(Math.toRadians(DataBus.STOP_LAT)));
       vehicles.add(new DataBus.Vehicle("fake" + i, "8", lat, lon, HEADING));
+    }
+
+    // The next five departures, on the minutes 2, 14, 26... past the hour
+    List<DataBus.Departure> departures = new ArrayList<>();
+    LocalDateTime time = now.truncatedTo(ChronoUnit.HOURS).plusMinutes(2);
+    while (departures.size() < 5) {
+      if (time.isAfter(now)) departures.add(new DataBus.Departure("8", "Runosmäki", time, departures.isEmpty() ? next : null));
+      time = time.plusMinutes(DEPARTURE_EVERY);
     }
 
     store.setBus(new DataBus(departures, vehicles));

@@ -178,6 +178,12 @@ the real geometry, not a road map.
 8. Overlays: buses gliding between positions, camera fit to stop + nearest bus (clamped
    at the map edge), edge arrows for buses outside the map, other stops, labels with
    packing, the departure list.
+   🔶 Part 1 built (2026-12-08): buses as white dots with a heading line, gliding to
+   each new position over as long as the last update took (15 s for the first).
+   The camera fits the stop and the bus of the next departure (`Departure.vehicleId`,
+   80 px margin, at most 8×) and keeps following it as it glides; a bus outside the
+   map gives the fully zoomed-out view. Fit self-check in `debug_flow_check.pde`.
+   Left: edge arrows, other stops, labels, the departure list.
 9. Docs: this file, CLAUDE.md, `config.example.json`, PLAN.md.
 
 Open:
