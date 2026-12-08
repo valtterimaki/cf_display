@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds data/map/map.svg from map-src/ (docs/bus.md, step 3).
 # Run after scripts/map-download.py; needs jq and Node (npx).
-# The frame (centre, metres across, pixel size) comes from data/map/map.json, the same
+# The frame (centre, metres across and tall, pixel width) comes from data/map/map.json, the same
 # numbers the sketch uses to place buses on the map.
 #
 # Everything is drawn as areas with their real shapes, no centrelines:
@@ -13,13 +13,14 @@ cd "$(dirname "$0")/.."
 FRAME=data/map/map.json
 LAT=$(jq .centerLat $FRAME)
 LON=$(jq .centerLon $FRAME)
-HALF=$(jq '.metresAcross / 2' $FRAME)
+HALF_X=$(jq '.metresAcross / 2' $FRAME)
+HALF_Y=$(jq '.metresTall / 2' $FRAME)   # taller than wide: the tilted view squashes it
 SIZE=$(jq .sizePx $FRAME)
 
 # Flat map in metres around the centre: x = east, y = north. R is the WGS84 radius,
 # 111319.5 m per degree; the sketch uses the same formula.
 PROJ="+proj=eqc +lat_ts=$LAT +lat_0=$LAT +lon_0=$LON +R=6378137 +units=m"
-BOX="-$HALF,-$HALF,$HALF,$HALF"
+BOX="-$HALF_X,-$HALF_Y,$HALF_X,$HALF_Y"
 
 # OSM tag tests. Tags are read through this.properties: a bare name that's missing from
 # every record is an error, and names with ":" need the ['...'] form anyway.

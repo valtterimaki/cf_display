@@ -2,5 +2,8 @@
   "centerLat": 60.45054,
   "centerLon": 22.26705,
   "metresAcross": 1000,
-  "sizePx": 720
+  "metresTall": 1500,
+  "sizePx": 720,
+  "svg": "map.svg",
+  "squash": 0.71
 }

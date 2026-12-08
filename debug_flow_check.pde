@@ -38,6 +38,17 @@ void flowSelfCheck() {
   selfCheck(!rules.rotationNow(day.plusHours(13).plusMinutes(59)).contains("bus"), "no bus before 14:00");
   selfCheck(rules.rotationNow(day.plusHours(14)).contains("bus"), "bus from 14:00");
 
+  // Bus map camera: 1 km × 1.5 km map, 720 px wide, squashed to half height
+  CoreMapCamera cam = new CoreMapCamera(60, 22, 1000, 1500, 720, 0.5, 720, 720);
+  selfCheck(cam.mapX(60, 22) == 360 && cam.mapY(60, 22) == 540, "map centre is the frame centre");
+  selfCheck(abs(cam.mapY(61, 22) - (540 - 111319.5 * 0.72)) < 1, "1° north is 111 km × 0.72 px up");
+  cam.zoom = 0.1;
+  cam.x = 0;
+  cam.clamp();
+  // squashed 1080 px tall map is 540 px: zooms in to 4/3 to fill 720, then 540 map px fill the width
+  selfCheck(abs(cam.zoom - 4 / 3.0) < 0.001 && abs(cam.screenX(0)) < 0.01 && abs(cam.screenY(0)) < 0.01,
+            "camera never shows the map edge");
+
   // Event alert from 15 min before an event until 10 min after it started; all-day events don't count
   DataStore calendarStore = new DataStore();
   LocalDateTime meeting = day.plusHours(10);

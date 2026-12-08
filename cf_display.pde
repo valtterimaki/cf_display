@@ -72,7 +72,7 @@ void setup() {
   scheduler.register("calendar",      () -> new ScreenCalendar());
   scheduler.register("tasks",         () -> new ScreenPlaceholder("Tasks", "Task list", 15));
   scheduler.register("weather",       () -> new ScreenWeather());
-  scheduler.register("bus",           () -> new ScreenPlaceholder("Bus timetables", "Next departures", 15));
+  scheduler.register("bus",           () -> new ScreenBus());
   scheduler.register("presence",      () -> new ScreenPlaceholder("Presence timer", "How long you have been at the desk", 15));
   scheduler.register("graphics",      () -> new ScreenPlaceholder("Nice graphics", "General nice graphics", 15));
 

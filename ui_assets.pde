@@ -60,6 +60,12 @@ final color CLOUD_DARK   = #777777;   // clouds in the all-grey corner image (my
 
 CoreVideo videoRooster;   // 538×130 logo animation, plays once
 
+// Bus map (docs/bus.md): the frame numbers shared with the map scripts, and the SVG
+// named there. Loaded into a retained shape: P2D keeps it on the GPU, so zooming
+// redraws it sharp without re-tessellating.
+JSONObject mapFrame;
+PShape mapShape;
+
 void loadAssets() {
   int startMillis = millis();
 
@@ -84,6 +90,9 @@ void loadAssets() {
   loadBigGlyph('-', "minus");
 
   videoRooster = loadVideo("rooster", 50, false);
+  mapFrame = loadJSONObject("map/map.json");
+  mapShape = loadShape("map/" + mapFrame.getString("svg"));
+  println("[assets] map " + mapFrame.getString("svg") + ": " + mapShape.getChildCount() + " layers");
   makeGradientClouds();   // weather "some clouds" and "cloudy" images (screen_weather.pde)
 
   loadCrt();   // CRT effect settings and shader source (fx_crt.pde)

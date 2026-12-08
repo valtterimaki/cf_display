@@ -61,14 +61,21 @@ Kauppatori has 26 stop points (A1–E4), so an "other stops" layer will need to 
 `data/map/map.json` holds the numbers the SVG and the code must agree on:
 
 - `centerLat`, `centerLon`: the middle of the map, the B3 stop.
-- `metresAcross`: how many metres the map shows edge to edge (1000 = 500 m each way).
-- `sizePx`: the SVG's width and height (720, the screen).
+- `metresAcross`: how many metres the map shows east–west (1000 = 500 m each way).
+- `metresTall`: the same north–south (1500). Taller than wide, so the squashed map
+  still fills the screen when fully zoomed out (needs 1 / squash × 1000 m or more).
+- `sizePx`: the SVG's width (720, the screen). Its height follows: 1080.
+- `svg`: the map file in `data/map/` the sketch loads (swap for a Figma export).
+- `squash`: the tilted view's vertical squash (0.71), used only by the sketch.
+
+Changing the first four means downloading and building again.
 
 Projection: flat, equirectangular around the centre (x = east, y = south on screen).
 At 1 km across the error is far below a pixel. The SVG export and the sketch use the
 same formula, so a bus at a given lat/lon lands on the right spot of the map.
-All lat/lon → pixel maths lives in one function, together with the camera (zoom, pan,
-tilt), so map and overlays always agree.
+All lat/lon → pixel maths lives in `CoreMapCamera.java`, together with the camera
+(zoom, centre, squash, clamping at the map edge), so map and overlays always agree.
+`ScreenBus.drawMap()` applies the same numbers as a transform to the map shape.
 
 ## The SVG
 
@@ -92,7 +99,8 @@ the real geometry, not a road map.
 - The OSM download uses the main OSM API, not Overpass: overpass-api.de answered
   "permanently banned" to the Mac's network (2026-12-08) and the mirrors were down. The
   API's map call leaves areas that reach outside the box (the Aura river) incomplete, so
-  the script fetches those in full.
+  the script fetches those in full. The call also stops at 50 000 nodes, so the box is
+  fetched in a south and a north half.
 - One named group per layer. Processing's `PShape.getChild(name)` finds them, Figma
   shows them as layers.
 - Loaded once in `loadAssets()` (never on first use in the screen).
@@ -133,6 +141,12 @@ the real geometry, not a road map.
 4. `ScreenBus` with the map (retained `PShape`, SVG name from `map.json`), a stop marker,
    and a camera with zoom, pan and the vertical squash. **Measure on the Pi** before building more on top.
    Also check `map_exp.svg` loads (clipPath ignored, evenodd holes right).
+   🔶 Built (2026-12-08): map taller (1 × 1.5 km, SVG 720 × 1080, 1.1 MB, OSM 68 000
+   elements, city 1764 street areas), `CoreMapCamera.java`, `screen_bus.pde`: 2 s fully
+   zoomed out, then 4 s zoom to 3× on the stop. Camera self-check in
+   `debug_flow_check.pde`. `map_exp.svg` loads ("Ignoring <clipPath> tag", 2 layers:
+   no ids). It's still the old 720 × 720 frame, so it no longer lines up with the camera.
+   Left: evenodd holes (look), the frame rate on the Pi, squash and zoom by eye.
 5. Intro: window blinds (about 20 vertical, staggered wipes from black).
 6. `DataBus` + `DataBusFake`: departures, vehicle positions and headings.
 7. `DataBusFoli`: departures from stop 1913 and live line 8 positions (`sources.bus`).

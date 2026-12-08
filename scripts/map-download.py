@@ -35,18 +35,21 @@ frame = json.load(open(os.path.join(ROOT, "data", "map", "map.json")))
 lat, lon = frame["centerLat"], frame["centerLon"]
 
 # Download 20 % more than the frame, so shapes cut at the edge come from whole data.
-half = frame["metresAcross"] * 1.2 / 2
-dlat = half / 111319.5
-dlon = half / (111319.5 * math.cos(math.radians(lat)))
-bbox = "%.6f,%.6f,%.6f,%.6f" % (lon - dlon, lat - dlat, lon + dlon, lat + dlat)
+# The frame is taller than wide (metresTall): the tilted view squashes it vertically.
+dlat = frame["metresTall"] * 1.2 / 2 / 111319.5
+dlon = frame["metresAcross"] * 1.2 / 2 / (111319.5 * math.cos(math.radians(lat)))
 
-osm = fetch(API + "/map?bbox=" + bbox)
-
-# Elements by (type, id), so merged data has no duplicates.
-elements = {(e.tag, e.get("id")): e for e in osm if e.tag in ("node", "way", "relation")}
+# The API gives at most 50 000 nodes per call, so the box is fetched in a south and a
+# north half. Elements by (type, id), so the merged data has no duplicates.
+elements = {}
+for south, north in [(lat - dlat, lat), (lat, lat + dlat)]:
+    osm = fetch(API + "/map?bbox=%.6f,%.6f,%.6f,%.6f" % (lon - dlon, south, lon + dlon, north))
+    for e in osm:
+        if e.tag in ("node", "way", "relation"):
+            elements[(e.tag, e.get("id"))] = e
 
 # Multipolygons with missing member ways: fetch them in full.
-for rel in osm.iter("relation"):
+for rel in [e for (tag, _), e in list(elements.items()) if tag == "relation"]:
     tags = {t.get("k"): t.get("v") for t in rel.iter("tag")}
     if tags.get("type") != "multipolygon":
         continue

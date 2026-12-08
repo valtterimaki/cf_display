@@ -62,7 +62,7 @@ When verifying changes: build, then run for a while and read the console log
 
 | Prefix | Kind | Examples |
 |---|---|---|
-| `Core*.java` | engine | `CoreCrt`, `CoreScreen`, `CoreScheduler`, `CoreTimeline`, `CoreEase`, `CoreClock`, `CoreConfig`, `CoreTriggers`, `CoreTransition`, `CoreVideo` |
+| `Core*.java` | engine | `CoreCrt`, `CoreScreen`, `CoreScheduler`, `CoreTimeline`, `CoreEase`, `CoreClock`, `CoreConfig`, `CoreTriggers`, `CoreTransition`, `CoreVideo`, `CoreMapCamera` |
 | `Hw*.java` | hardware | `HwAction`, `HwDevice`, `HwSimulated`, `HwPi` |
 | `Data*.java` | data | `DataStore`, `DataSource`, `DataWeather`, `DataWeatherFake`, `DataCalendarIcs` |
 | `screen_*.pde` | one screen per file | `screen_clock.pde` → `class ScreenClock` |
