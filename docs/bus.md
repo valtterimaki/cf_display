@@ -3,6 +3,50 @@
 The bus timetables screen (`"bus"` in the rotation, from 14:00): a map around the stop,
 live line 8 buses on it, and the next departures. Work in progress, see the steps below.
 
+## The screen (agreed design, 2026-12-08)
+
+- **Intro: window blinds.** The screen starts black. About 20 vertical blinds (36 px
+  each) wipe open from black to the map, staggered. Cheap: the map is drawn once, then
+  black rects cover the part of each blind not open yet. (A per-stroke "drawing on"
+  intro was considered and dropped: every line redrawn every frame is too heavy for
+  the Pi, see below.)
+- **Map: strokes only, no fills.** Outlines of the real shapes (street parts,
+  buildings, water...). Colours and which layers show are chosen in Figma.
+- **Camera: zoom and pan.** Starts fully zoomed out (the whole 1 km map), then zooms in
+  so the stop and the nearest line 8 bus both fit. If the bus is outside the map, zoom
+  in as far as possible without showing the map's edge (zoom and centre are clamped so
+  the edge never shows).
+- **Labels:** floating labels (fill + text) pinned to map points, moving with the map.
+  They push each other apart so they don't overlap (simple repulsion each frame, with a
+  line back to their point). 10–20 labels: cheap; the work is the design, not the maths.
+- **Buses:** live positions from Föli, every few seconds. Each bus glides from its old
+  position to the new one.
+- **Tilted view (decided, 2026-12-08):** the look of a map seen from about 45°, done as
+  a plain vertical squash of the flat map. Nothing stands up (no 3D buildings), no
+  perspective, no rotation: north stays up, east right. The squash is one number
+  (e.g. 0.71 ≈ cos 45°), tuned by eye.
+  - Done in code as the last step of the camera transform, not baked into the SVG: the
+    SVG stays a flat top-down map (simple Figma editing).
+  - Stop, buses and label anchors go through the same lat/lon → screen function as the
+    map, squash included, so they land on the right street. Labels themselves stay
+    upright (not squashed), drawn at their squashed point.
+  - Needs a taller map: squashed, the map's north–south extent shrinks on screen, so
+    zooming fully out without showing the edge needs it taller by 1 / squash (about
+    1.4 km for 1 km wide). `map.json` gets a separate height; download and rebuild.
+
+### Performance
+
+- Zoom and pan mean the map can't be one pre-drawn image (it blurs when zoomed). Plan:
+  load the SVG once into a retained `PShape` (P2D keeps it on the GPU) and draw it with
+  the current transform each frame. Must be measured on the Pi in step 4 (debug
+  overlay's frame graph). If too slow: simplify harder (strokes only: fills don't
+  matter), drop tiny pieces (balconies, skylights), or fall back to a large pre-drawn
+  image (2–3× size, blurs past that).
+- Strokes in a retained shape get thicker as the camera zooms in. Fine or not is a
+  style question; constant width would need re-tessellating or a shader.
+- Intro effects that work on whole layers or the whole map cost the same however
+  detailed the map is. Effects per stroke don't.
+
 ## The stop
 
 Line 8 toward Runosmäki (north) leaves the market square from **Kauppatori B3**:
@@ -23,8 +67,8 @@ Kauppatori has 26 stop points (A1–E4), so an "other stops" layer will need to 
 Projection: flat, equirectangular around the centre (x = east, y = south on screen).
 At 1 km across the error is far below a pixel. The SVG export and the sketch use the
 same formula, so a bus at a given lat/lon lands on the right spot of the map.
-All lat/lon → pixel maths lives in one function, so an isometric view can be added later
-by changing only that function.
+All lat/lon → pixel maths lives in one function, together with the camera (zoom, pan,
+tilt), so map and overlays always agree.
 
 ## The SVG
 
@@ -51,17 +95,26 @@ the real geometry, not a road map.
   the script fetches those in full.
 - One named group per layer. Processing's `PShape.getChild(name)` finds them, Figma
   shows them as layers.
-- Loaded once in `loadAssets()` and drawn once into an off-screen image.
+- Loaded once in `loadAssets()` (never on first use in the screen).
+- The build still writes filled areas; strokes-only is done in Figma (or the build can
+  be switched to strokes when the style is settled).
 
-### Editing in Figma (later)
+### Editing in Figma
 
 - Paste into a 720 × 720 frame. Never move or scale the map content, or it stops
   matching the frame above.
+- Frame "Clip content" off (otherwise the export gets a `clipPath`).
 - No effects (blur, shadow), masks or images: Processing's SVG loader doesn't support them.
   Text as outlines, or leave text to the code.
-- Keep layer names. Export as SVG back to `data/map/map.svg`.
-- Isometric, if wanted, is baked into the SVG; the overlay function then needs the same
-  transform (copy the numbers from Figma).
+- Export as SVG with **"Include 'id' attribute"** on, or the layer groups are lost
+  (all shapes end up in one flat list). Layer groups are needed for per-layer effects.
+- Round-trip test (2026-12-08, `data/map/map_exp.svg`, exported without ids): positions
+  and colours identical, same number of shapes. Lost the layer groups, gained a
+  `clipPath`, holes written as `fill-rule="evenodd"` (check in Processing that holes
+  stay holes), and a 0.2 px stroke `#FFC85B` on every shape left from a test.
+- The sketch should take the SVG file name from `map.json`, so `map.svg` and a Figma
+  export can be swapped.
+- Keep the map flat (top-down) in Figma: the tilted view is done in code.
 
 ## Steps
 
@@ -77,12 +130,22 @@ the real geometry, not a road map.
    part. Water sits above green because the park "Aurajokiranta" covers the river.
    Colours are placeholder greys. Paths inside parks aren't street register areas, so
    the parks have no paths. The stop lands on Aurakatu at the market square corner.
-4. `ScreenBus` with the map and a stop marker, replacing the placeholder.
-5. `DataBus` + `DataBusFake`: departures, vehicle positions and headings.
-6. `DataBusFoli`: departures from stop 1913 and live line 8 positions (`sources.bus`).
+4. `ScreenBus` with the map (retained `PShape`, SVG name from `map.json`), a stop marker,
+   and a camera with zoom, pan and the vertical squash. **Measure on the Pi** before building more on top.
+   Also check `map_exp.svg` loads (clipPath ignored, evenodd holes right).
+5. Intro: window blinds (about 20 vertical, staggered wipes from black).
+6. `DataBus` + `DataBusFake`: departures, vehicle positions and headings.
+7. `DataBusFoli`: departures from stop 1913 and live line 8 positions (`sources.bus`).
    Measure how often positions change.
-7. Overlays: buses on the map, edge arrows for buses outside it, other stops, the
-   departure list.
-8. Docs: this file, CLAUDE.md, `config.example.json`, PLAN.md.
+8. Overlays: buses gliding between positions, camera fit to stop + nearest bus (clamped
+   at the map edge), edge arrows for buses outside the map, other stops, labels with
+   packing, the departure list.
+9. Docs: this file, CLAUDE.md, `config.example.json`, PLAN.md.
 
-Open: map full screen with the list on top, or a separate strip for the list.
+Open:
+- Map full screen with the list on top, or a separate strip for the list.
+- Zoom range (how close it zooms; zooming out past 1 km needs a bigger download:
+  `metresAcross` in `map.json`, then rebuild).
+- Whether the camera keeps following the bus or only moves at the start.
+- Stroke width when zoomed (thickens, or constant).
+- Squash amount for the tilted view (tune by eye).
