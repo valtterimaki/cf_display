@@ -62,17 +62,75 @@ public class CoreMapCamera {
   }
 
   /**
-   * Zoom and centre so the map points (x1, y1) and (x2, y2) both show, with `margin`
-   * screen pixels around them, zoomed in at most `maxZoom`. Then clamp(): if they're
-   * too far apart, the map's edge still never shows.
+   * Something that must show: a map point (x, y), with a box around it in screen pixels
+   * that doesn't scale with the zoom (e.g. a label). left/top are negative: the box
+   * reaches that far left of / above the point.
    */
-  public void fit(float x1, float y1, float x2, float y2, float margin, float maxZoom) {
-    float across = Math.max(Math.abs(x2 - x1), 0.001f);            // in map pixels
-    float down = Math.max(Math.abs(y2 - y1) * squash, 0.001f);     // squashed, as on screen
-    zoom = Math.min(maxZoom, Math.min((screenWidth - 2 * margin) / across, (screenHeight - 2 * margin) / down));
-    x = (x1 + x2) / 2;
-    y = (y1 + y2) / 2;
+  public static class Area {
+    public final float x, y, left, top, right, bottom;
+
+    public Area(float x, float y, float left, float top, float right, float bottom) {
+      this.x = x;
+      this.y = y;
+      this.left = left;
+      this.top = top;
+      this.right = right;
+      this.bottom = bottom;
+    }
+  }
+
+  /**
+   * The highest zoom (at most maxZoom) where all the areas show, `margin` screen pixels
+   * from the edge, centred in the room left over. If they don't fit even fully zoomed
+   * out, fully zoomed out and centred between them. Then clamp().
+   */
+  public void fitAreas(java.util.List<Area> areas, float margin, float maxZoom) {
+    float lo = minZoom(), hi = Math.max(maxZoom, lo);
+    if (fitsAt(hi, areas, margin)) {
+      lo = hi;
+    } else {
+      // Fitting only gets easier zoomed out: halve the range until it's close enough
+      for (int i = 0; i < 30; i++) {
+        float mid = (lo + hi) / 2;
+        if (fitsAt(mid, areas, margin)) lo = mid; else hi = mid;
+      }
+    }
+    zoom = lo;
+    float[] r = room(zoom, areas, margin);
+    x = (r[0] + r[1]) / 2;
+    y = (r[2] + r[3]) / 2;
     clamp();
+  }
+
+  /** Moves the centre (zoom unchanged) as little as needed for the areas to show, if they can. */
+  public void keepInView(java.util.List<Area> areas, float margin) {
+    float[] r = room(zoom, areas, margin);
+    if (r[0] <= r[1]) x = Math.max(r[0], Math.min(r[1], x));
+    if (r[2] <= r[3]) y = Math.max(r[2], Math.min(r[3], y));
+    clamp();
+  }
+
+  private boolean fitsAt(float z, java.util.List<Area> areas, float margin) {
+    float[] r = room(z, areas, margin);
+    return r[0] <= r[1] && r[2] <= r[3];
+  }
+
+  /**
+   * At zoom z, the centres (map px) where every area shows: {minX, maxX, minY, maxY}.
+   * A min above its max: there's no such centre.
+   */
+  private float[] room(float z, java.util.List<Area> areas, float margin) {
+    float minX = -Float.MAX_VALUE, maxX = Float.MAX_VALUE;
+    float minY = -Float.MAX_VALUE, maxY = Float.MAX_VALUE;
+    float zy = z * squash;
+    for (Area a : areas) {
+      // screenX = screenWidth / 2 + (a.x - x) * z, and the box must stay inside the margin
+      minX = Math.max(minX, a.x - (screenWidth / 2 - margin - a.right) / z);
+      maxX = Math.min(maxX, a.x + (screenWidth / 2 - margin + a.left) / z);
+      minY = Math.max(minY, a.y - (screenHeight / 2 - margin - a.bottom) / zy);
+      maxY = Math.min(maxY, a.y + (screenHeight / 2 - margin + a.top) / zy);
+    }
+    return new float[] {minX, maxX, minY, maxY};
   }
 
   /** Keeps the map's edge off screen: zooms in to minZoom() and moves the centre inside. */

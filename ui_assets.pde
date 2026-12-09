@@ -33,6 +33,7 @@ final String CLOCK_FONT_FILE = "fonts/IosevkaCustom-SemiExtended.ttf";
 PFont fontHomeTime;    // 45 px — digital time
 PFont fontHomeTimer;   // 30 px — timer countdown
 PFont fontWeather;     // 30 px — weather screen texts (same font)
+PFont fontMapLabel;    // 30 px — bus map labels (same font)
 
 // Big numbers in Strelka Ultra (weather temperature). There's no font file, so each
 // glyph is an SVG outline exported from Figma (data/glyphs/strelka/), drawn by
@@ -60,6 +61,7 @@ final color CLOUD_BLUE   = #A7B4C4;   // middle of the cloudy front cloud's grad
 final color BOLT         = #FFEB9B;   // thunder
 final color THUNDER_BACK = #444444;   // thunder clouds
 final color THUNDER_FRONT = #666666;
+final color MAP_YELLOW   = #FFC846;   // bus map labels (and the map's strokes)
 final color CLOUD_DARK   = #777777;   // clouds in the all-grey corner image (my guess, not in Figma)
 
 CoreVideo videoRooster;   // 538×130 logo animation, plays once
@@ -88,6 +90,7 @@ void loadAssets() {
   fontHomeTime  = createFont(CLOCK_FONT_FILE, 45);
   fontHomeTimer = createFont(CLOCK_FONT_FILE, 30);
   fontWeather   = createFont(CLOCK_FONT_FILE, 30);
+  fontMapLabel  = createFont(CLOCK_FONT_FILE, 30);
 
   for (char c = '0'; c <= '9'; c++) loadBigGlyph(c, str(c));
   loadBigGlyph('°', "deg");

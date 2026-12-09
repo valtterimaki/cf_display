@@ -2,7 +2,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Line 8 at the stop: the next departures and where the buses are now (docs/bus.md).
+ * Line 8 at the stop: the next departures, and where the buses near it are now, line 8
+ * and every other line (docs/bus.md).
  * Immutable: sources create a new one on every update.
  */
 public class DataBus {
@@ -42,7 +43,7 @@ public class DataBus {
   }
 
   public final List<Departure> departures;   // sorted by time
-  public final List<Vehicle> vehicles;
+  public final List<Vehicle> vehicles;       // line 8's (any distance) and others near the stop
 
   public DataBus(List<Departure> departures, List<Vehicle> vehicles) {
     this.departures = List.copyOf(departures);

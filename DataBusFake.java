@@ -7,8 +7,11 @@ import java.util.Random;
 /**
  * Fake line 8 for working offline. Departures every 12 minutes. Two buses drive a
  * straight 3 km line through the stop toward the north-north-west, so part of the
- * time they're outside the 1 km map. Their positions follow the clock (CoreClock, so
- * "fakeTime" works). Roughly 1 in 10 fetches fails on purpose.
+ * time they're outside the 1 km map. OTHERS buses of other lines drive back and forth
+ * on short straight stretches: NEAR of them mostly near Kauppatori (up to SPREAD
+ * from the stop), SCATTERED more spread evenly over the whole map. Positions follow the clock (CoreClock, so "fakeTime" works);
+ * the other buses are the same every run (fixed seed). Roughly 1 in 10 fetches fails
+ * on purpose.
  */
 public class DataBusFake extends DataSource {
 
@@ -18,12 +21,44 @@ public class DataBusFake extends DataSource {
   private static final float SPEED = 8;               // metres per second (about 30 km/h)
   private static final int DEPARTURE_EVERY = 12;      // minutes
 
+  private static final int NEAR = 20;                 // other-line buses bunched near the stop
+  private static final int SCATTERED = 10;            // other-line buses spread evenly over the map
+  private static final int OTHERS = NEAR + SCATTERED;
+  private static final float MAP_EAST = 450, MAP_NORTH = 700;  // metres, half the map (1000 × 1500) less a margin
+  private static final float SPREAD = 900;            // metres from the stop, at most
+  private static final float STRETCH = 300;           // metres each drives back and forth
+  private static final float OTHER_SPEED = 6;         // metres per second
+  private static final String[] OTHER_LINES = {"1", "2", "3", "4", "5A", "6", "7", "9", "12",
+      "13", "15", "18", "20", "25", "32", "42", "50", "51", "61", "99"};
+
+  // The other buses: where each stretch's middle is (metres from the stop), its
+  // heading, and how far along it the bus was at midnight
+  private final float[] otherNorth = new float[OTHERS], otherEast = new float[OTHERS];
+  private final float[] otherHeading = new float[OTHERS], otherPhase = new float[OTHERS];
+
   private final DataStore store;
   private final Random random = new Random();
 
   public DataBusFake(DataStore store) {
     super("bus", 3);   // positions every few seconds, like the real feed
     this.store = store;
+    Random seeded = new Random(8);
+    for (int i = 0; i < NEAR; i++) {
+      // Squaring the random distance bunches most of them near the stop
+      float u = seeded.nextFloat();
+      float distance = SPREAD * u * u;
+      double angle = seeded.nextFloat() * 2 * Math.PI;
+      otherNorth[i] = (float) (distance * Math.cos(angle));
+      otherEast[i] = (float) (distance * Math.sin(angle));
+      otherHeading[i] = seeded.nextFloat() * 360;
+      otherPhase[i] = seeded.nextFloat() * 2 * STRETCH;
+    }
+    for (int i = NEAR; i < OTHERS; i++) {
+      otherNorth[i] = (seeded.nextFloat() * 2 - 1) * MAP_NORTH;
+      otherEast[i] = (seeded.nextFloat() * 2 - 1) * MAP_EAST;
+      otherHeading[i] = seeded.nextFloat() * 360;
+      otherPhase[i] = seeded.nextFloat() * 2 * STRETCH;
+    }
   }
 
   protected void fetch() throws Exception {
@@ -32,7 +67,7 @@ public class DataBusFake extends DataSource {
 
     LocalDateTime now = CoreClock.now();
 
-    // Two buses half the route apart, each starting again at the far end.
+    // Line 8: two buses half the route apart, each starting again at the far end.
     // The one still before the stop (along < 0) drives the next departure.
     float seconds = now.toLocalTime().toSecondOfDay();
     List<DataBus.Vehicle> vehicles = new ArrayList<>();
@@ -42,9 +77,18 @@ public class DataBusFake extends DataSource {
       if (along < 0) next = "fake" + i;
       double north = along * Math.cos(Math.toRadians(HEADING));
       double east = along * Math.sin(Math.toRadians(HEADING));
-      double lat = DataBus.STOP_LAT + north / METRES_PER_DEGREE;
-      double lon = DataBus.STOP_LON + east / (METRES_PER_DEGREE * Math.cos(Math.toRadians(DataBus.STOP_LAT)));
-      vehicles.add(new DataBus.Vehicle("fake" + i, "8", lat, lon, HEADING));
+      vehicles.add(vehicle("fake" + i, "8", north, east, HEADING));
+    }
+
+    // The others: back and forth along their stretch (0 → 2 × STRETCH is there and back)
+    for (int i = 0; i < OTHERS; i++) {
+      float trip = (seconds * OTHER_SPEED + otherPhase[i]) % (2 * STRETCH);
+      boolean back = trip > STRETCH;
+      float along = (back ? 2 * STRETCH - trip : trip) - STRETCH / 2;
+      double north = otherNorth[i] + along * Math.cos(Math.toRadians(otherHeading[i]));
+      double east = otherEast[i] + along * Math.sin(Math.toRadians(otherHeading[i]));
+      float heading = back ? (otherHeading[i] + 180) % 360 : otherHeading[i];
+      vehicles.add(vehicle("other" + i, OTHER_LINES[i % OTHER_LINES.length], north, east, heading));
     }
 
     // The next five departures, on the minutes 2, 14, 26... past the hour
@@ -56,5 +100,12 @@ public class DataBusFake extends DataSource {
     }
 
     store.setBus(new DataBus(departures, vehicles));
+  }
+
+  /** A bus at (north, east) metres from the stop. */
+  private static DataBus.Vehicle vehicle(String id, String line, double north, double east, float heading) {
+    double lat = DataBus.STOP_LAT + north / METRES_PER_DEGREE;
+    double lon = DataBus.STOP_LON + east / (METRES_PER_DEGREE * Math.cos(Math.toRadians(DataBus.STOP_LAT)));
+    return new DataBus.Vehicle(id, line, lat, lon, heading);
   }
 }

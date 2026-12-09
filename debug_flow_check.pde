@@ -52,10 +52,21 @@ void flowSelfCheck() {
   // squashed 1080 px tall map is 540 px: zooms in to 4/3 to fill 720, then 540 map px fill the width
   selfCheck(abs(cam.zoom - 4 / 3.0) < 0.001 && abs(cam.screenX(0)) < 0.01 && abs(cam.screenY(0)) < 0.01,
             "camera never shows the map edge");
-  cam.fit(300, 500, 420, 500, 0, 8);   // 120 px across fills 720 px: 6×
-  selfCheck(cam.zoom == 6 && cam.x == 360 && cam.y == 500, "camera fits two points");
-  cam.fit(360, 500, 360, 500, 0, 8);
-  selfCheck(cam.zoom == 8, "camera fit stops at the max zoom");
+  ArrayList<CoreMapCamera.Area> two = new ArrayList<CoreMapCamera.Area>();
+  two.add(new CoreMapCamera.Area(300, 500, 0, 0, 0, 0));
+  two.add(new CoreMapCamera.Area(420, 500, 0, 0, 0, 0));
+  cam.fitAreas(two, 0, 8);   // 120 px across fills 720 px: 6×
+  selfCheck(abs(cam.zoom - 6) < 0.001 && abs(cam.x - 360) < 0.01 && abs(cam.y - 500) < 0.01, "camera fits two points");
+  ArrayList<CoreMapCamera.Area> boxed = new ArrayList<CoreMapCamera.Area>();
+  boxed.add(new CoreMapCamera.Area(360, 500, 0, -120, 120, 0));   // a 120 px box up-right of it
+  cam.fitAreas(boxed, 0, 8);
+  selfCheck(cam.zoom == 8 && abs(cam.screenX(360) + 120 - 720 / 2.0 - 60) < 0.01, "camera fit stops at the max zoom, box centred");
+  cam.zoom = 6;
+  cam.x = 360;
+  boxed.clear();
+  boxed.add(new CoreMapCamera.Area(430, 500, 0, 0, 100, 0));   // at 780 px on screen, box to 880
+  cam.keepInView(boxed, 0);
+  selfCheck(abs(cam.screenX(430) + 100 - 720) < 0.01, "camera keeps a box in view, moving as little as needed");
 
   // Event alert from 15 min before an event until 10 min after it started; all-day events don't count
   DataStore calendarStore = new DataStore();
