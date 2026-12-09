@@ -36,6 +36,7 @@ public class CoreTriggers {
   private float lastNow = 0;
   private int browseIndex = -1;   // index into browseList(), -1 = not browsing
   private float lastBrowseTurn = 0;
+  private int previewsShown = 0;
 
   public CoreTriggers(DataStore store, CoreScheduler scheduler, CorePresence presence, CoreTimer timer) {
     this.store = store;
@@ -58,6 +59,12 @@ public class CoreTriggers {
 
     // While asleep the alarm waits: wake() shows it after the welcome
     if (timer.update(now, CoreClock.secondFraction()) && !presence.isAsleep()) scheduler.interrupt("alarm", now);
+
+    // A design preview just arrived (scripts/preview.sh): show it right away
+    if (store.previewCount() != previewsShown) {
+      previewsShown = store.previewCount();
+      scheduler.interrupt("preview", now);
+    }
 
     if (browseIndex >= 0 && now - lastBrowseTurn >= BROWSE_DELAY) {
       String id = browseList().get(browseIndex);

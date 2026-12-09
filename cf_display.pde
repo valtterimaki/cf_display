@@ -43,6 +43,7 @@ void setup() {
   store.addSource(createWeatherSource(config.getString("sources.weather", "fake")));
   store.addSource(createCalendarSource(config.getString("sources.calendar", "fake")));
   store.addSource(createBusSource(config.getString("sources.bus", "fake")));
+  store.addSource(new DataPreview(store, new File(dataPath("cf_preview.png"))));
 
   // After starting the sources, so their first fetch runs while fonts load
   loadAssets();
@@ -67,6 +68,7 @@ void setup() {
   scheduler.register("settimer",      () -> new ScreenSetTimer());
   scheduler.register("alarm",         () -> new ScreenAlarm());
   scheduler.register("eventAlert",    () -> new ScreenPlaceholder("Event alert", "Soft reminder: an event starts soon or just started", 15));
+  scheduler.register("preview",       () -> new ScreenPreview());   // design from Figma, scripts/preview.sh
   scheduler.register("breakReminder", () -> new ScreenPlaceholder("Break reminder", "You have been here over 30 minutes", 15));
 
   // The rotation (order and rules in CoreTriggers)

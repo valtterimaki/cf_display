@@ -132,6 +132,13 @@ Day to day, over SSH:
   `sudo systemctl start getty@tty1`
 - Don't run `startx` by hand while the autostart is running.
 
+Design preview from Figma (no commit needed): export the 720×720 frame as a 1x PNG,
+then on the computer run `scripts/preview.sh design.png`. It lands in
+`~/cf_display/data/cf_preview.png` (git-ignored); within a second the sketch shows it full
+screen, CRT included (`DataPreview` → `CoreTriggers` → `screen_preview.pde`). Any button
+leaves; it goes home by itself after 5 min. A file already there at startup doesn't show.
+Another address: `PI=user@host scripts/preview.sh design.png`.
+
 ### Findings
 
 - P2D runs on the GPU (on the 3B: VC4 V3D 2.1, GL 2.1).

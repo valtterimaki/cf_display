@@ -65,4 +65,17 @@ public class DataStore {
   public void setBus(DataBus bus) {
     this.bus = bus;
   }
+
+  // --- design preview (DataPreview) ---
+
+  private volatile int previewCount = 0;
+
+  /** How many new previews have arrived since startup. */
+  public int previewCount() {
+    return previewCount;
+  }
+
+  public void newPreview() {
+    previewCount++;   // only the DataPreview thread writes it
+  }
 }

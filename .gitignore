@@ -18,3 +18,7 @@ capture/
 
 # Raw OpenStreetMap download (scripts/map-download.py), rebuilt on demand
 map-src/
+
+# Design preview sent to the Pi (scripts/preview.sh)
+data/cf_preview.png
+data/cf_preview.tmp
