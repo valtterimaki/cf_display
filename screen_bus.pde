@@ -49,7 +49,7 @@ class ScreenBus extends CoreScreen {
   final float LABEL_RADIUS = 4;
   final float LABEL_BORDER = 2;
   final float LABEL_STUB = 17;             // box bottom to where the line bends
-  final float LABEL_REST_X = 32, LABEL_REST_Y = -48;   // bend relative to the point
+  final float LABEL_REST_X = 32, LABEL_REST_Y = -32;   // bend relative to the point: equal = 45° line
   final float LABEL_POINT = 8;             // the square on the map point
 
   final String STOP_LABEL = "B3";          // our stop (DataBus.STOP_LAT/LON)
@@ -259,7 +259,7 @@ class ScreenBus extends CoreScreen {
     }
     float toZoom = camera.zoom, fitX = camera.x, fitY = camera.y;
 
-    float p = zoomStart < 0 ? 0 : CoreEase.inOutCubic(tl.progress(zoomStart, ZOOM_DURATION));
+    float p = zoomStart < 0 ? 0 : CoreEase.inOutQuart(tl.progress(zoomStart, ZOOM_DURATION));
     if (p < 1) {
       float zoomedOut = camera.minZoom();
       // Zoom changes by the same ratio every frame, so going 1× → 3× feels even

@@ -58,6 +58,12 @@ public class CoreEase {
     return x < 0.5f ? 4 * x * x * x : 1 - (float) Math.pow(-2 * x + 2, 3) / 2;
   }
 
+  // --- quart: stronger still ---
+
+  public static float inOutQuart(float x) {
+    return x < 0.5f ? 8 * x * x * x * x : 1 - (float) Math.pow(-2 * x + 2, 4) / 2;
+  }
+
   // --- expo: very strong ---
 
   public static float inExpo(float x) {
