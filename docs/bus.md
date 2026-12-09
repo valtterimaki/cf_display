@@ -32,6 +32,9 @@ Tuning knobs:
   `ZOOM_START` (2 s), `ZOOM_DURATION` (4 s, inOutCubic); `MAX_ZOOM` (8×);
   `FIT_MARGIN` (80 px); `FIRST_GLIDE` (15 s); `ARROW_INSET` (24 px); `MAIN_LENGTH` (15 s).
   Stop dot: `YELLOW` 14 px; buses: `WHITE` 12 px dot, 18 px heading line, 3 px wide.
+- Overlay (Figma "cf-preview"): black frame `FRAME_INSET` (32 px), `FRAME_RADIUS` (80),
+  `FRAME_STROKE` (4); scale bottom left, `SCALE_*`: shows the map distance across the
+  screen width at the current zoom ("2.3 KM", under 1 km "650 M").
 - Map colours and stroke widths: in Figma, then export over `data/map/map_exp.svg`
   (see "Editing in Figma"). Strokes grow with the zoom (8× zoom = 8× wider).
 - To look at it: press 4 (bus is the 4th in the rotation), or for a capture set
@@ -163,7 +166,7 @@ the real geometry, not a road map.
   all (not even strokes). `loadMapShape()` in `ui_assets.pde` removes it when loading.
 - Strokes under about 1 px hardly show when fully zoomed out (P2D can't draw thinner
   than a pixel); zoomed in they grow with the zoom.
-- In use since 2026-12-08: `map_exp.svg` (720 × 1080, black fills, 0.6 px `#FFC846`
+- In use since 2026-12-08: `map_exp.svg` (720 × 1080, black fills, 0.6 px `#FF8C1A`
   strokes, no layer ids).
 
 ## Steps

@@ -61,7 +61,7 @@ final color CLOUD_BLUE   = #A7B4C4;   // middle of the cloudy front cloud's grad
 final color BOLT         = #FFEB9B;   // thunder
 final color THUNDER_BACK = #444444;   // thunder clouds
 final color THUNDER_FRONT = #666666;
-final color MAP_YELLOW   = #FFC846;   // bus map labels (and the map's strokes)
+final color MAP_YELLOW   = #FF8C1A;   // bus map labels (and the map's strokes)
 final color CLOUD_DARK   = #777777;   // clouds in the all-grey corner image (my guess, not in Figma)
 
 CoreVideo videoRooster;   // 538×130 logo animation, plays once

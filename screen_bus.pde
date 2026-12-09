@@ -52,7 +52,15 @@ class ScreenBus extends CoreScreen {
   final float LABEL_REST_X = 32, LABEL_REST_Y = -32;   // bend relative to the point: equal = 45° line
   final float LABEL_POINT = 8;             // the square on the map point
 
-  final String STOP_LABEL = "B3";          // our stop (DataBus.STOP_LAT/LON)
+  final String STOP_LABEL = "B3";
+
+  // Frame over the map (Figma "Rectangle 549"): black rounded outline, inset from the edge
+  final float FRAME_INSET = 32, FRAME_RADIUS = 80, FRAME_STROKE = 4;
+  // Scale, fixed bottom left (Figma "Ellipse 22", "Line 61", "Frame 66"): a circle with a
+  // radius line, and below it the distance across the screen
+  final float SCALE_X = 100, SCALE_Y = 574;   // circle centre
+  final float SCALE_RADIUS = 26.5, SCALE_STROKE = 3;
+  final float SCALE_BOX_LEFT = 72, SCALE_BOX_TOP = 610;          // our stop (DataBus.STOP_LAT/LON)
 
   // Placing labels: each frame a spring pulls a box toward its rest spot, boxes closer
   // than LABEL_RANGE push each other apart (harder the closer they get), and our stop's
@@ -161,6 +169,7 @@ class ScreenBus extends CoreScreen {
     background(BACKGROUND);
     drawMap();
     drawLabels(false);
+    drawOverlay();
     drawBlinds();
     if (tl.t() >= BLINDS_LENGTH) nextPhase();
   }
@@ -175,6 +184,7 @@ class ScreenBus extends CoreScreen {
     background(BACKGROUND);
     drawMap();
     drawLabels(true);
+    drawOverlay();
     if (tl.t() >= MAIN_LENGTH) nextPhase();
   }
 
@@ -273,6 +283,39 @@ class ScreenBus extends CoreScreen {
       camera.y = lerp(lastY, fitY, CAMERA_FOLLOW);
     }
     camera.clamp();
+  }
+
+  /** The black frame and the scale, on top of the map and the labels. */
+  void drawOverlay() {
+    pushStyle();
+    noFill();
+    stroke(BACKGROUND);
+    strokeWeight(FRAME_STROKE);
+    strokeJoin(ROUND);
+    float inset = FRAME_INSET + FRAME_STROKE / 2;   // Figma's border is inside the box
+    rect(inset, inset, width - 2 * inset, height - 2 * inset, FRAME_RADIUS - FRAME_STROKE / 2);
+
+    stroke(MAP_YELLOW);
+    strokeWeight(SCALE_STROKE);
+    circle(SCALE_X, SCALE_Y, 2 * SCALE_RADIUS);
+    line(SCALE_X, SCALE_Y, SCALE_X + SCALE_RADIUS - 0.5, SCALE_Y);
+
+    textFont(fontMapLabel);
+    String text = distanceText(width / camera.zoom * mapFrame.getFloat("metresAcross") / mapFrame.getFloat("sizePx"));
+    noStroke();
+    fill(BACKGROUND);
+    rect(SCALE_BOX_LEFT, SCALE_BOX_TOP, textWidth(text) + 2 * LABEL_PAD, LABEL_ROW, LABEL_RADIUS);
+    fill(MAP_YELLOW);
+    textAlign(LEFT, BASELINE);
+    text(text, SCALE_BOX_LEFT + LABEL_PAD, SCALE_BOX_TOP + LABEL_BASELINE);
+    popStyle();
+  }
+
+  /** "2.3 KM" from 1 km up, "650 M" below (to 10 m). Not String.format: that would use a comma in Finnish. */
+  String distanceText(float metres) {
+    if (metres < 1000) return round(metres / 10) * 10 + " M";
+    int tenths = round(metres / 100);
+    return tenths / 10 + "." + tenths % 10 + " KM";
   }
 
   /** Black over the part of each blind that isn't open yet: the map is drawn only once. */
@@ -466,7 +509,7 @@ class ScreenBus extends CoreScreen {
     text(l.text, l.left + LABEL_PAD, l.top + LABEL_BASELINE);
   }
 
-  /** Two rows: "⇄  8" black on yellow, then the minutes (l.text) yellow on black. */
+  /** Two rows: "⇄  8" black on yellow, then the minutes (l.text) white on black. */
   void drawBusBox(Label l, String line) {
     float a = l.alpha * 255;
     fill(BACKGROUND, a);
@@ -480,7 +523,7 @@ class ScreenBus extends CoreScreen {
     text("⇄", l.left + LABEL_PAD, l.top + BUS_ROW_PAD + LABEL_BASELINE);
     textAlign(RIGHT, BASELINE);
     text(line, l.left + l.w - LABEL_PAD, l.top + BUS_ROW_PAD + LABEL_BASELINE);
-    fill(MAP_YELLOW, a);
+    fill(WHITE, a);
     textAlign(LEFT, BASELINE);
     text(l.text, l.left + LABEL_PAD, l.top + row + LABEL_BASELINE);
   }

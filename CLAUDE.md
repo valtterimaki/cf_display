@@ -22,7 +22,7 @@ Read the matching doc before working on:
 - **Fluted glass** (`fx_flute.pde`, `data/shaders/flute.frag`, `data/flute.json`): [docs/flute.md](docs/flute.md)
 - **Video** (`CoreVideo`, `data/video/`, frame export): [docs/video.md](docs/video.md)
 - **Weather** (`DataWeather*`, `CoreSun`, `screen_weather.pde`, `debug_weather.pde`, FMI, the big Strelka glyphs): [docs/weather.md](docs/weather.md)
-- **Raspberry Pi** (setup, deployment, performance to measure): [docs/pi.md](docs/pi.md)
+- **Raspberry Pi** (setup, deployment, design preview from Figma, performance to measure): [docs/pi.md](docs/pi.md)
 
 ## Build and run
 

@@ -57,6 +57,9 @@ Last updated 2026-12-05. "?" = not known.
 - `data/config.json` made from `config.example.json`: `fullscreen` true, `debug` true,
   `hardware` simulated, calendar fake.
 - Also `~/sketchbook` exists (unused?).
+- `~/.ssh/authorized_keys`: the Mac's `id_rsa` key, for `scripts/preview.sh` without a
+  password (instructions given 2026-12-09; not confirmed it was run).
+- `data/cf_preview.png` may exist (last design preview, git-ignored).
 
 ### How it runs now
 
@@ -132,12 +135,27 @@ Day to day, over SSH:
   `sudo systemctl start getty@tty1`
 - Don't run `startx` by hand while the autostart is running.
 
-Design preview from Figma (no commit needed): export the 720×720 frame as a 1x PNG,
-then on the computer run `scripts/preview.sh design.png`. It lands in
-`~/cf_display/data/cf_preview.png` (git-ignored); within a second the sketch shows it full
-screen, CRT included (`DataPreview` → `CoreTriggers` → `screen_preview.pde`). Any button
-leaves; it goes home by itself after 5 min. A file already there at startup doesn't show.
-Another address: `PI=user@host scripts/preview.sh design.png`.
+### Design preview from Figma
+
+No commit needed:
+
+1. In Figma, name the 720×720 frame `cf-preview` and export it as a 1x PNG (Cmd/Ctrl+Shift+E).
+2. On the computer: `scripts/preview.sh ~/Downloads/cf-preview.png`
+3. Within a second the sketch shows it full screen, CRT included. Any button leaves; it
+   goes home by itself after 5 min.
+
+How: the script copies it over SSH to `~/cf_display/data/cf_preview.png` (git-ignored,
+written to `cf_preview.tmp` first, then renamed). `DataPreview` sees the file change,
+`CoreTriggers` interrupts to `screen_preview.pde`. Another address:
+`PI=user@host scripts/preview.sh file.png`.
+
+- Development as usual afterwards: pushes don't bring the preview back. A
+  `cf_preview.png` already there when the sketch starts is ignored, and `git pull` leaves
+  it alone. Only a new file sent with `preview.sh` opens the screen.
+- Delete it (optional): `ssh fossa@cf-display.local rm cf_display/data/cf_preview.png`
+- No password prompt: copy the computer's SSH key to the Pi once,
+  `ssh-copy-id -i ~/.ssh/id_rsa.pub fossa@cf-display.local`. A key passphrase is kept
+  in the Mac Keychain with `ssh-add --apple-use-keychain ~/.ssh/id_rsa`.
 
 ### Findings
 
@@ -192,6 +210,8 @@ Another address: `PI=user@host scripts/preview.sh design.png`.
 - 2026-12-06 00:14: Applied `SyncIntervalSec=15s`, restarted `run-pi.sh`. Health logging
   works: `temp=47.2'C throttled=0x0 supply=5.12952000V mem_avail=3101MB load=1.45`.
   Overnight test started.
+- 2026-12-09: Design preview added (`scripts/preview.sh`, `8cd34c2`). Owner was told to
+  run `ssh-copy-id` from the Mac so sending doesn't ask for the password; not confirmed.
 
 ## To do
 
