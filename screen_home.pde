@@ -20,13 +20,15 @@ class ScreenHome extends CoreScreen {
 
   // Distances from the center, from the Figma frame (720 × 720, center 360, 360).
   // Positive = toward the hand's tip, negative = the tail behind the center.
+  // Hands are tapered pills: widths are the round ends' diameters.
   final float TIC_FROM = 232, TIC_TO = 264, TIC_WIDTH = 4;   // round ends
   // Minute tics every 12 minutes from 8:00 to 17:00, only for the time still ahead.
   final int MINI_FIRST_HOUR = 8, MINI_LAST_HOUR = 17, MINI_STEP = 12;   // minutes
   final float MINI_FROM = 239, MINI_TO = 247;
-  final float HOUR_TIP = 118, HOUR_TAIL = -28, HOUR_TIP_WIDTH = 24, HOUR_TAIL_WIDTH = 26;
-  final float SLOT_TIP = 70, SLOT_TAIL = -12, SLOT_TIP_WIDTH = 9.25, SLOT_TAIL_WIDTH = 10;  // dark slot in the hour hand
-  final float MINUTE_TIP = 216, MINUTE_TAIL = -51, MINUTE_TIP_WIDTH = 10, MINUTE_TAIL_WIDTH = 14;
+  final float HOUR_TIP = 118, HOUR_TAIL = -28, HOUR_TIP_WIDTH = 24, HOUR_TAIL_WIDTH = 25.8;
+  final float SLOT_TIP = 70, SLOT_TAIL = -12, SLOT_TIP_WIDTH = 9.25, SLOT_TAIL_WIDTH = 10;  // black slot in the hour hand
+  final float MINUTE_TIP = 216, MINUTE_TAIL = -51, MINUTE_TIP_WIDTH = 15.9, MINUTE_TAIL_WIDTH = 21.7;
+  final float MINUTE_LINE = 4;   // the minute hand is an outline, drawn inside its shape
   final float SECOND_AT = 248, SECOND_WIDTH = 12, SECOND_LENGTH = 24, SECOND_RADIUS = 2;
   final float ARC_DIAMETER = 409;   // inner edge at 193, outer at 216
   final float ARC_WIDTH = 23;
@@ -100,7 +102,7 @@ class ScreenHome extends CoreScreen {
   void drawHands(LocalDateTime time) {
     noStroke();
 
-    fill(WHITE);
+    fill(CLOCK_HOUR);
     pushMatrix();
     rotate(secondAngle(time.getSecond(), time.getNano() / 1e9));
     rectMode(CENTER);
@@ -108,12 +110,17 @@ class ScreenHome extends CoreScreen {
     rectMode(CORNER);
     popMatrix();
 
-    drawHand(minuteAngle(time), MINUTE_TIP, MINUTE_TAIL, MINUTE_TIP_WIDTH, MINUTE_TAIL_WIDTH);
+    float minute = minuteAngle(time);
+    fill(WHITE);
+    drawHand(minute, MINUTE_TIP, MINUTE_TAIL, MINUTE_TIP_WIDTH, MINUTE_TAIL_WIDTH);
+    fill(BACKGROUND);
+    float in = MINUTE_LINE;
+    drawHand(minute, MINUTE_TIP - in, MINUTE_TAIL + in, MINUTE_TIP_WIDTH - 2 * in, MINUTE_TAIL_WIDTH - 2 * in);
 
     float hour = hourAngle(time);
     fill(CLOCK_HOUR);
     drawHand(hour, HOUR_TIP, HOUR_TAIL, HOUR_TIP_WIDTH, HOUR_TAIL_WIDTH);
-    fill(CLOCK_HOUR_SLOT);
+    fill(BACKGROUND);
     drawHand(hour, SLOT_TIP, SLOT_TAIL, SLOT_TIP_WIDTH, SLOT_TAIL_WIDTH);
   }
 
@@ -176,11 +183,15 @@ class ScreenHome extends CoreScreen {
     text(fmtCountdown(timer.remaining(now())), width / 2, COUNTDOWN_BASELINE);
   }
 
-  /** A tapered shape along a clock angle, from its tail through the center to its tip. */
+  /** A tapered pill along a clock angle, from its tail through the center to its tip. */
   void drawHand(float angle, float tip, float tail, float tipWidth, float tailWidth) {
+    float tipY = -(tip - tipWidth / 2);     // centers of the round ends
+    float tailY = -(tail + tailWidth / 2);
     pushMatrix();
     rotate(angle);
-    quad(-tipWidth / 2, -tip, tipWidth / 2, -tip, tailWidth / 2, -tail, -tailWidth / 2, -tail);
+    ellipse(0, tipY, tipWidth, tipWidth);
+    ellipse(0, tailY, tailWidth, tailWidth);
+    quad(-tipWidth / 2, tipY, tipWidth / 2, tipY, tailWidth / 2, tailY, -tailWidth / 2, tailY);
     popMatrix();
   }
 }
