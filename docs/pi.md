@@ -55,7 +55,7 @@ Last updated 2026-12-05. "?" = not known.
 - `/home/fossa/cf_display`, cloned over SSH with a **read-only deploy key** (ed25519, made
   on the Pi). So `git pull` / `git fetch` work without a password.
 - `data/config.json` made from `config.example.json`: `fullscreen` true, `debug` true,
-  `hardware` simulated, calendar fake.
+  `hardware` simulated, calendar fake, `sources.bus` `foli` (added 2026-12-10).
 - Also `~/sketchbook` exists (unused?).
 - `~/.ssh/authorized_keys`: the Mac's `id_rsa` key, for `scripts/preview.sh` without a
   password (instructions given 2026-12-09; not confirmed it was run).
@@ -212,6 +212,9 @@ written to `cf_preview.tmp` first, then renamed). `DataPreview` sees the file ch
   Overnight test started.
 - 2026-12-09: Design preview added (`scripts/preview.sh`, `8cd34c2`). Owner was told to
   run `ssh-copy-id` from the Mac so sending doesn't ask for the password; not confirmed.
+- 2026-12-10: Bus showed fake data: the Pi's `config.json` had no `sources.bus` (defaults
+  to fake). Owner added `"bus": "foli"`; a config edit needs a sketch restart
+  (`pkill -f run-pi.sh`). After the restart the Pi showed real buses.
 
 ## To do
 
