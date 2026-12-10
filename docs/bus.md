@@ -223,6 +223,10 @@ the real geometry, not a road map.
      stop, and only while the bus screen shows, comes later in the visit, or is being
      browsed to (`DataStore.otherBusesWanted()`, set by `CoreTriggers`). If it fails, line 8 carries on: the last other buses are kept and it's tried
      again next fetch, until they're older than `NEARBY_MAX_AGE` (then dropped).
+   - The stop feed sometimes keeps a stale departure with the wrong bus on it (seen
+     2026-12-10: "in 3 min" with a bus 1.6 km north driving away, its real departure
+     an hour later). A departure loses its bus when the all-vehicles feed puts that bus
+     on another `blockref`. Only checked while that feed is fetched.
    - No headings in either feed (`bearing` is missing for every vehicle): worked out
      from how a bus moved since the last fetch; NaN until it has moved 5 m.
    - Positions change about every 15 s (`recordedattime` steps of 15 s, measured

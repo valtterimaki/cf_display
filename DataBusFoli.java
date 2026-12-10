@@ -49,6 +49,7 @@ public class DataBusFoli extends DataSource {
   private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
   private final Map<String, DataBus.Vehicle> lastSeen = new HashMap<>();   // by vehicle id
   private List<DataBus.Vehicle> nearby = new ArrayList<>();   // from the last all-vehicles fetch
+  private Map<String, String> lineBlocks = new HashMap<>();   // line 8 vehicle id -> its blockref, same fetch
   private long nearbyMillis = 0;                              // when `nearby` was fetched
   private int fetches = 0;
 
@@ -64,16 +65,22 @@ public class DataBusFoli extends DataSource {
     // old (frozen buses would look like they're standing still).
     if (!store.otherBusesWanted()) {
       nearby = new ArrayList<>();
+      lineBlocks = new HashMap<>();
       fetches = 0;
     } else {
       if (fetches % ALL_EVERY == 0) {
         try {
-          nearby = fetchNearby();
+          Map<String, String> blocks = new HashMap<>();
+          nearby = fetchNearby(blocks);
+          lineBlocks = blocks;
           nearbyMillis = System.currentTimeMillis();
         } catch (Exception e) {
           System.out.println("[data] bus all-vehicles fetch failed: " + e.getMessage());
           fetches--;   // try again next time
-          if (System.currentTimeMillis() - nearbyMillis > NEARBY_MAX_AGE * 1000) nearby = new ArrayList<>();
+          if (System.currentTimeMillis() - nearbyMillis > NEARBY_MAX_AGE * 1000) {
+            nearby = new ArrayList<>();
+            lineBlocks = new HashMap<>();
+          }
         }
       }
       fetches++;
@@ -91,7 +98,13 @@ public class DataBusFoli extends DataSource {
       if (seconds == 0) continue;   // no time at all: would be 1970, first in line as "NOW"
       LocalDateTime time = LocalDateTime.ofInstant(Instant.ofEpochSecond(seconds), ZoneId.systemDefault());
       // Monitored departures carry their bus and its position; the others leave the keys out
-      String id = r.hasKey("latitude") ? r.getString("vehicleref", null) : null;
+      String liveId = r.hasKey("latitude") ? r.getString("vehicleref", null) : null;
+      // The stop feed sometimes keeps a stale departure with the wrong bus on it (seen
+      // 2026-12-10: "in 3 min" with a bus 1.6 km north, driving away). A bus drives one
+      // block (blockref), so if the all-vehicles feed says it's on another block, it isn't
+      // this departure's bus. Without that feed (bus screen not showing): no check.
+      String block = liveId == null ? null : lineBlocks.get(liveId);
+      String id = block != null && !block.equals(r.getString("blockref", block)) ? null : liveId;
       departures.add(new DataBus.Departure(LINE, r.getString("destinationdisplay", ""), time, id));
       if (id == null) continue;
       if (vehicles.stream().anyMatch(v -> v.id.equals(id))) continue;
@@ -116,12 +129,13 @@ public class DataBusFoli extends DataSource {
     store.setBus(new DataBus(departures, vehicles));
   }
 
-  /** Every bus with a position within NEAR_METRES of the stop, any line. */
-  private List<DataBus.Vehicle> fetchNearby() throws Exception {
+  /** Every bus with a position within NEAR_METRES of the stop, any line. Fills `blocks` with every line 8 bus's blockref. */
+  private List<DataBus.Vehicle> fetchNearby(Map<String, String> blocks) throws Exception {
     JSONObject all = get(URL_ALL).getJSONObject("result").getJSONObject("vehicles");
     List<DataBus.Vehicle> found = new ArrayList<>();
     for (Object key : all.keys()) {
       JSONObject v = all.getJSONObject((String) key);
+      if (v.getString("lineref", "").equals(LINE) && v.hasKey("blockref")) blocks.put(v.getString("vehicleref", (String) key), v.getString("blockref"));
       if (!v.hasKey("latitude")) continue;
       double lat = v.getDouble("latitude"), lon = v.getDouble("longitude");
       double north = (lat - DataBus.STOP_LAT) * 111319.5;
