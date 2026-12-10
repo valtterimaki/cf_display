@@ -34,6 +34,8 @@ PFont fontHomeTime;    // 45 px — digital time
 PFont fontHomeTimer;   // 30 px — timer countdown
 PFont fontWeather;     // 30 px — weather screen texts (same font)
 PFont fontMapLabel;    // 30 px — bus map labels (same font)
+PFont fontSetTimer;      // 90 px — set timer screen's time (same font)
+PFont fontSetTimerLabel; // 30 px — its labels (same font)
 
 // Big numbers in Strelka Ultra (weather temperature). There's no font file, so each
 // glyph is an SVG outline exported from Figma (data/glyphs/strelka/), drawn by
@@ -90,6 +92,8 @@ void loadAssets() {
   fontHomeTimer = createFont(CLOCK_FONT_FILE, 30);
   fontWeather   = createFont(CLOCK_FONT_FILE, 30);
   fontMapLabel  = createFont(CLOCK_FONT_FILE, 30);
+  fontSetTimer      = createFont(CLOCK_FONT_FILE, 90);
+  fontSetTimerLabel = createFont(CLOCK_FONT_FILE, 30);
 
   for (char c = '0'; c <= '9'; c++) loadBigGlyph(c, str(c));
   loadBigGlyph('°', "deg");
