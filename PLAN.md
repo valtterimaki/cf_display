@@ -329,8 +329,8 @@ them when done. Details can live in a topic doc, linked from here.
 
 - **Mac run** (step 0) not verified yet.
 - **Real screen content:** most screens are still placeholders.
-- **Bus screen:** departure list, other stops, labels, outro and the bus/stop look need
-  a design; frame rate on the Pi to measure. List in [docs/bus.md](docs/bus.md) ("Open").
+- **Bus screen:** frame rate on the Pi to measure; crowded labels to judge on the real
+  screen. List in [docs/bus.md](docs/bus.md) ("Open").
 - **Bus: Föli down.** When Föli's live feeds fail or answer `SIRI_NO_DATA` (seen
   2026-12-09 morning, both feeds empty), the screen silently shows only the stop. The
   UI should say the live data is missing; how needs a design.

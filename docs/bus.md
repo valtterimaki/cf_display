@@ -3,12 +3,13 @@
 The bus timetables screen (`"bus"` in the rotation, from 14:00): a map around the stop,
 live line 8 buses on it, and the next departures. Work in progress, see the steps below.
 
-## Current state (2026-12-08)
+## Current state (2026-12-10)
 
-Steps 1–7 and the first half of step 8 are built and committed. On screen: blinds
-intro, the Figma-styled map, the stop, live line 8 buses gliding, the camera fitting the
-stop and the next bus, edge arrows for buses outside the view. Not yet: other stops,
-labels, the departure list (waiting for the design), an outro, the Pi measurement.
+On screen: blinds intro, the Figma-styled map with its frame and scale, live buses
+gliding with labels (our stop, the next line 8 departure, every other bus), the camera
+fitting the stop and the next bus, an edge arrow when that bus is off screen, and the
+outro (the intro backwards). Not yet: what shows when Föli is down (design coming), the
+Pi measurement.
 
 Files:
 
@@ -35,10 +36,13 @@ Tuning knobs:
   (see "Editing in Figma"). Strokes grow with the zoom (8× zoom = 8× wider).
 - To look at it: press 4 (bus is the 4th in the rotation), or for a capture set
   `scheduler.setHome("bus")` temporarily (the `look` skill).
-- Föli drops a departure as its bus pulls away, but we draw positions up to ~30 s late.
-  So a dropped departure whose bus is still drawn near the stop stays the next bus,
-  "NOW", until it's drawn `LEAVE_RADIUS` away (`updateLeaving()`, logs `[bus]`). Found
-  by vehicle id, so a line 8 at the stop going the other way never counts.
+- Big labels (`pickDepartures()`, once a frame): one for the next departure; while a
+  line 8 to Runosmäki stands at our stop (Föli's `vehicleatstop`, within
+  `AT_STOP_RADIUS`) two: that bus, as "NOW" even after Föli dropped its departure (a
+  late bus still boarding; seen 2026-12-10), and the next departure, or the two at the
+  stop. Never more than two. Once a bus moves, waiting at the lights too, it's out:
+  Föli drops a departure the moment its bus starts moving. Our stop's box docks on the
+  first big label at the stop. The camera fits the stop and every big label's live bus.
 - With `"foli"` the camera often stays zoomed out: the next bus is usually still
   outside the 1 km map (then an edge arrow shows where it is).
 
@@ -227,13 +231,17 @@ the real geometry, not a road map.
    Left: other stops, labels, the departure list.
 9. Docs: this file, CLAUDE.md, `config.example.json`, PLAN.md.
 
+Decided (2026-12-10):
+- No departure list: the next-bus label is all.
+- Only our stop on the map, no other Kauppatori stops.
+- The camera keeps following the next bus after the zoom-in.
+- Outro: the intro backwards. Zoom out to the whole map (buses coming into view get
+  labels), the other labels fade out in random groups, then ours, then the blinds close.
+- Crowded labels with real data: look on the real screen first, fix only if needed.
+
 Open:
-- Departure list: map full screen with the list on top, or a separate strip; what a
-  row shows (time, minutes left, live or timetable).
-- Other stops: none, all 26 Kauppatori stop points, or a few (which).
-- Labels: what they name (stop, next bus, streets, landmarks).
-- Look of the stop, buses and arrows (placeholders now: yellow dot, white dots).
-- Outro (none yet: the screen just ends).
+- Föli down: what the screen shows when the live feeds fail (design coming, PLAN.md §5).
+- Crowded labels, if they turn out to be a problem (see above).
 - Zoom range (max 8× now; zooming out past the map needs a bigger download:
   `metresAcross` / `metresTall` in `map.json`, then rebuild).
 - The camera keeps following the bus for now; or only move at the start.

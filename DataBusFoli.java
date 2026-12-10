@@ -72,14 +72,18 @@ public class DataBusFoli extends DataSource {
       if (id == null) continue;
       if (vehicles.stream().anyMatch(v -> v.id.equals(id))) continue;
       double lat = r.getDouble("latitude"), lon = r.getDouble("longitude");
-      vehicles.add(new DataBus.Vehicle(id, LINE, r.getString("destinationdisplay", ""), lat, lon, newHeading(lastSeen.get(id), lat, lon)));
+      // Its destination now: the all-vehicles feed has its current trip. The stop feed's is
+      // the trip it will drive past us, which may come only after a turn the other way.
+      String destination = r.getString("destinationdisplay", "");
+      for (DataBus.Vehicle n : nearby) if (n.id.equals(id)) destination = n.destination;
+      vehicles.add(new DataBus.Vehicle(id, LINE, destination, lat, lon, newHeading(lastSeen.get(id), lat, lon), r.getBoolean("vehicleatstop", false)));
     }
     departures.sort(Comparator.comparing(d -> d.time));
 
     // The other buses, unless the stop feed already had them (its positions are fresher)
     for (DataBus.Vehicle v : nearby) {
       if (vehicles.stream().noneMatch(w -> w.id.equals(v.id))) {
-        vehicles.add(new DataBus.Vehicle(v.id, v.line, v.destination, v.lat, v.lon, newHeading(lastSeen.get(v.id), v.lat, v.lon)));
+        vehicles.add(new DataBus.Vehicle(v.id, v.line, v.destination, v.lat, v.lon, newHeading(lastSeen.get(v.id), v.lat, v.lon), v.atStop));
       }
     }
 
@@ -100,7 +104,7 @@ public class DataBusFoli extends DataSource {
       double east = (lon - DataBus.STOP_LON) * 111319.5 * Math.cos(Math.toRadians(lat));
       if (Math.hypot(north, east) > NEAR_METRES) continue;
       String line = v.getString("publishedlinename", v.getString("lineref", "?"));
-      found.add(new DataBus.Vehicle(v.getString("vehicleref", (String) key), line, v.getString("destinationname", ""), lat, lon, Float.NaN));
+      found.add(new DataBus.Vehicle(v.getString("vehicleref", (String) key), line, v.getString("destinationname", ""), lat, lon, Float.NaN, v.getBoolean("vehicleatstop", false)));
     }
     return found;
   }

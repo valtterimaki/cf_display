@@ -5,7 +5,7 @@
 // our stop, the bus of the next line 8 departure (minutes left), and every other bus on
 // screen (its line). Intro: window blinds open from black to the fully zoomed-out map.
 // Then the camera zooms in so the stop and the next bus both show, and keeps following
-// that bus. No outro yet.
+// that bus. Outro: the intro backwards (zoom out, labels fade, blinds close).
 //
 // Föli sends a new position about every 15 s; each bus glides from where it's drawn
 // to its new position, over as long as the last update took, so it moves steadily.
@@ -39,6 +39,16 @@ class ScreenBus extends CoreScreen {
   final float BLIND_HEIGHT = 12;           // 60 blinds down 720 px
   final float BLINDS_LENGTH = 0.3;         // seconds
 
+  // Outro, the intro backwards: zoom out to the whole map (buses coming into view get
+  // labels), wait, the other buses' labels fade out in random groups, wait, ours fade
+  // (LABEL_FADE), then the blinds close. Own numbers, started at the intro's.
+  final float OUT_ZOOM_DURATION = 1;       // inOutQuart, like the zoom in
+  final float OUT_OTHERS_WAIT = 0.1;       // after the zoom, before the first group
+  final float OUT_OTHERS_STAGGER = 0.05;   // seconds from one group to the next
+  final float OUT_OTHERS_FADE = 0.1;       // seconds each group takes to fade out
+  final float OUT_OURS_WAIT = 0.1;         // after the last group, before ours fade
+  final float OUT_BLINDS_LENGTH = 0.3;
+
   // Labels (Figma "bus ui"): a box, a short stub straight down from its bottom middle,
   // then a line to the point. The box rests up and to the right of its point.
   final float LABEL_PAD = 8;               // text inset from the box's sides
@@ -52,8 +62,8 @@ class ScreenBus extends CoreScreen {
   final float LABEL_REST_X = 32, LABEL_REST_Y = -32;   // bend relative to the point: equal = 45° line
   final float LABEL_POINT = 8;             // the square on the map point
 
-  final String STOP_LABEL = "B3";
-  final String STOP_ICON = "⟟";            // on its own row above STOP_LABEL
+  final String STOP_LABEL = "B3";          // our stop (DataBus.STOP_LAT/LON)
+  final String STOP_ICON = "⟟";            // before STOP_LABEL, on the same row
   final String OUR_LINE = "8", OUR_DESTINATION = "Runosmäki";   // other buses like this: inverted label
 
   // Frame over the map (Figma "Rectangle 549"): black rounded outline, inset from the edge
@@ -62,7 +72,7 @@ class ScreenBus extends CoreScreen {
   // radius line, and below it the distance across the screen
   final float SCALE_X = 100, SCALE_Y = 574;   // circle centre
   final float SCALE_RADIUS = 26.5, SCALE_STROKE = 3;
-  final float SCALE_BOX_LEFT = 72, SCALE_BOX_TOP = 610;          // our stop (DataBus.STOP_LAT/LON)
+  final float SCALE_BOX_LEFT = 72, SCALE_BOX_TOP = 610;
 
   // Placing labels: each frame a spring pulls a box toward its rest spot, boxes closer
   // than LABEL_RANGE push each other apart (harder the closer they get), and our stop's
@@ -76,7 +86,7 @@ class ScreenBus extends CoreScreen {
   final float OTHERS_FADE = 0.1;           // seconds each group takes to fade in
   final float DOCK_RADIUS = 40;            // metres: a bus this near the stop is at the stop
   final float DOCK_GAP = 6;                // px between the docked stop box and the bus box
-  final float LEAVE_RADIUS = 80;           // metres: a bus Föli dropped stays "NOW" until drawn this far from the stop
+  final float AT_STOP_RADIUS = 40;         // metres: a bus Föli flags at a stop this near ours is at ours
 
   /**
    * A label's box on screen and the map point it points at. The box moves with its
@@ -91,6 +101,10 @@ class ScreenBus extends CoreScreen {
     float alpha = 0;          // 0 = hidden, 1 = shown
     float fade = 1;           // times alpha when drawn and when pushing others
     int group = 0;            // other buses: which group fades in (0 = first)
+    String line = "";         // big labels: the line in the top row
+    String target = "";       // big labels: what it points at (vehicle id, "stop", + " arrow")
+    float dock = 0;           // big labels: our stop's box docked above it, 0 = hidden, 1 = shown
+    int outGroup = -1;        // other buses, outro: which group fades out (-1 = came too late: hidden)
     boolean ours = false;     // other buses: our line and direction (inverted colours)
     int side = 0;             // the side its pointer leaves from: 0 bottom, 1 right, 2 top, 3 left
     boolean placed = false;   // false until it has a rest spot: then it starts there
@@ -137,15 +151,21 @@ class ScreenBus extends CoreScreen {
   }
 
   float fitZoom = 0;           // the fit before MIN_ZOOM/MAX_ZOOM
-  String busTarget = "";       // what the bus label points at: a vehicle id, or "stop"
 
   int othersMade = 0;          // other-bus labels made so far: sets each new one's group
   float zoomStart = -1;        // seconds into MAIN, fixed on its first frame
 
+  // Outro state, seconds into OUTRO
+  boolean outro = false;
+  float outZoom, outX, outY;   // the camera when the outro began
+  boolean othersOut = false;   // true once the groups for fading out are picked
+  float oursOut = -1;          // when our labels start fading
+  float blindsClose = -1;      // when the blinds start closing
+
   Label stopLabel = new Label();
-  Label busLabel = new Label();
+  Label[] busLabels = {new Label(), new Label()};   // the big labels, see pickDepartures()
+  ArrayList<DataBus.Departure> departures = new ArrayList<DataBus.Departure>();   // what they show, this frame
   HashMap<String, Label> otherLabels = new HashMap<String, Label>();   // by vehicle id
-  float dockAlpha = 0;         // the stop box docked on the bus label: 0 = hidden, 1 = shown
 
   CoreMapCamera camera = new CoreMapCamera(
     mapFrame.getDouble("centerLat"), mapFrame.getDouble("centerLon"),
@@ -170,13 +190,13 @@ class ScreenBus extends CoreScreen {
 
   void drawIntro() {
     updateGlides();
-    updateLeaving();
+    pickDepartures();
     moveCamera();   // the zoom starts in MAIN, so here it's fully zoomed out
     background(BACKGROUND);
     drawMap();
     drawLabels(false);
     drawOverlay();
-    drawBlinds();
+    drawBlinds(tl.progress(0, BLINDS_LENGTH));   // linear while tuning
     if (tl.t() >= BLINDS_LENGTH) nextPhase();
   }
 
@@ -186,7 +206,7 @@ class ScreenBus extends CoreScreen {
       zoomStart = OTHERS_WAIT + max(0, groups - 1) * OTHERS_STAGGER + OTHERS_FADE + ZOOM_WAIT;
     }
     updateGlides();
-    updateLeaving();
+    pickDepartures();
     moveCamera();
     background(BACKGROUND);
     drawMap();
@@ -196,7 +216,49 @@ class ScreenBus extends CoreScreen {
   }
 
   void drawOutro() {
-    nextPhase();
+    if (!outro) {
+      outro = true;
+      outZoom = camera.zoom;
+      outX = camera.x;
+      outY = camera.y;
+    }
+    updateGlides();
+    pickDepartures();
+    moveCamera();
+    background(BACKGROUND);
+    drawMap();
+    drawLabels(true);
+    drawOverlay();
+    if (blindsClose >= 0) {
+      drawBlinds(1 - tl.progress(blindsClose, OUT_BLINDS_LENGTH));
+      if (tl.t() >= blindsClose + OUT_BLINDS_LENGTH) nextPhase();
+    }
+  }
+
+  /**
+   * Outro: once zoomed out, picks random groups of the other buses' labels shown now
+   * and works out when ours fade and the blinds close (the count sets how long it takes).
+   */
+  void planOutroFades() {
+    float start = OUT_ZOOM_DURATION + OUT_OTHERS_WAIT;
+    if (othersOut || tl.t() < start) return;
+    othersOut = true;
+    ArrayList<Label> shown = new ArrayList<Label>();
+    for (Label l : otherLabels.values()) if (l.shown() > 0) shown.add(l);
+    java.util.Collections.shuffle(shown);
+    for (int i = 0; i < shown.size(); i++) shown.get(i).outGroup = i / OTHERS_GROUP;
+    int groups = (shown.size() + OTHERS_GROUP - 1) / OTHERS_GROUP;
+    oursOut = start + max(0, groups - 1) * OUT_OTHERS_STAGGER + OUT_OTHERS_FADE + OUT_OURS_WAIT;
+    blindsClose = oursOut + LABEL_FADE;
+  }
+
+  /** An other bus's label: fading in by group after the blinds, out by group in the outro. */
+  float othersFade(Label l, boolean blindsDone) {
+    if (!blindsDone) return 0;
+    if (!outro) return tl.progress(OTHERS_WAIT + l.group * OTHERS_STAGGER, OTHERS_FADE);
+    if (!othersOut) return 1;
+    if (l.outGroup < 0) return 0;
+    return 1 - tl.progress(OUT_ZOOM_DURATION + OUT_OTHERS_WAIT + l.outGroup * OUT_OTHERS_STAGGER, OUT_OTHERS_FADE);
   }
 
   /** New data from the store: each bus glides on from where it's drawn now. */
@@ -235,76 +297,81 @@ class ScreenBus extends CoreScreen {
   }
 
   /**
-   * The next departure, or null. Föli drops a departure as the bus pulls away, but we
-   * draw positions up to ~30 s late: so while that bus is still drawn near the stop it
-   * stays the next departure, "NOW" (see updateLeaving()).
+   * What the big labels show, at most two. A line 8 to Runosmäki that Föli flags as
+   * standing at our stop counts first, as "NOW", even after Föli has dropped its
+   * departure (a late bus can still be boarding); once it moves, waiting at the lights
+   * too, it's out. With a bus at the stop: two labels, that bus and the next departure
+   * (or the two at the stop). Without: one, the next departure. Once a frame.
    */
-  DataBus.Departure nextDeparture() {
-    if (leaving != null) return leaving;
+  void pickDepartures() {
+    departures.clear();
     DataBus bus = store.bus();
-    return bus == null || bus.departures.isEmpty() ? null : bus.departures.get(0);
+    if (bus == null) return;
+    boolean anyAtStop = false;
+    for (DataBus.Vehicle v : bus.vehicles) {
+      if (!atOurStop(v)) continue;
+      anyAtStop = true;
+      if (!hasDeparture(bus, v.id)) departures.add(new DataBus.Departure(v.line, v.destination, CoreClock.now(), v.id));
+    }
+    for (DataBus.Departure d : bus.departures) {
+      if (d.vehicleId != null && bus.vehicles.stream().anyMatch(v -> v.id.equals(d.vehicleId) && atOurStop(v))) anyAtStop = true;
+      departures.add(d);
+    }
+    int keep = anyAtStop ? busLabels.length : 1;
+    while (departures.size() > keep) departures.remove(departures.size() - 1);
   }
 
-  DataBus.Departure lastNext = null;   // Föli's next departure last frame
-  DataBus.Departure leaving = null;    // one Föli dropped while its bus was still near the stop
-
-  /**
-   * Once a frame: if Föli just dropped the next departure and its bus is drawn near the
-   * stop, keep it as `leaving` until the bus is drawn LEAVE_RADIUS away (or gone). Found
-   * by vehicle id, so a line 8 at the stop going the other way is never picked up.
-   */
-  void updateLeaving() {
-    DataBus bus = store.bus();
-    DataBus.Departure next = bus == null || bus.departures.isEmpty() ? null : bus.departures.get(0);
-    if (lastNext != null && lastNext.vehicleId != null && !hasDeparture(bus, lastNext.vehicleId)
-        && nearStop(lastNext.vehicleId, LEAVE_RADIUS)) {
-      leaving = new DataBus.Departure(lastNext.line, lastNext.destination, CoreClock.now(), lastNext.vehicleId);
-      println("[bus] " + leaving.vehicleId + " dropped by Föli but still at the stop: NOW until it leaves");
-    }
-    lastNext = next;
-    if (leaving != null && !nearStop(leaving.vehicleId, LEAVE_RADIUS)) {
-      println("[bus] " + leaving.vehicleId + " has left the stop");
-      leaving = null;
-    }
+  /** A line 8 to Runosmäki that Föli flags as standing at a stop near ours. */
+  boolean atOurStop(DataBus.Vehicle v) {
+    return v.atStop && v.line.equals(OUR_LINE) && v.destination.equals(OUR_DESTINATION)
+      && metresFromStop(v.lat, v.lon) <= AT_STOP_RADIUS;
   }
 
   boolean hasDeparture(DataBus bus, String vehicleId) {
-    if (bus != null) for (DataBus.Departure d : bus.departures) if (vehicleId.equals(d.vehicleId)) return true;
+    for (DataBus.Departure d : bus.departures) if (vehicleId.equals(d.vehicleId)) return true;
     return false;
   }
 
-  /** Is this bus drawn within `metres` of our stop? False if it's not in the data. */
-  boolean nearStop(String vehicleId, float metres) {
-    Glide g = glides.get(vehicleId);
-    if (g == null) return false;
-    float stopX = camera.mapX(DataBus.STOP_LAT, DataBus.STOP_LON);
-    float stopY = camera.mapY(DataBus.STOP_LAT, DataBus.STOP_LON);
-    return dist(g.x(), g.y(), stopX, stopY) <= metres * mapFrame.getFloat("sizePx") / mapFrame.getFloat("metresAcross");
+  /** Straight-line metres from our stop, by the data's position (not where it's drawn). */
+  float metresFromStop(double lat, double lon) {
+    float px = dist(camera.mapX(lat, lon), camera.mapY(lat, lon),
+      camera.mapX(DataBus.STOP_LAT, DataBus.STOP_LON), camera.mapY(DataBus.STOP_LAT, DataBus.STOP_LON));
+    return px * mapFrame.getFloat("metresAcross") / mapFrame.getFloat("sizePx");
   }
 
-  /** The glide of the bus driving the next departure, or null if it has no live bus. */
-  Glide nextBus() {
-    DataBus.Departure d = nextDeparture();
-    return d == null || d.vehicleId == null ? null : glides.get(d.vehicleId);
+  /** The glide of the bus driving a departure, or null if it has no live bus. */
+  Glide busOf(DataBus.Departure d) {
+    return d.vehicleId == null ? null : glides.get(d.vehicleId);
   }
 
   /**
-   * Zoomed out on the whole map, then in to the stop and the next bus, following it.
+   * Zoomed out on the whole map, then in to the stop and the big labels' buses, following them.
    * The fit is kept between MIN_ZOOM and MAX_ZOOM; with no live bus, NO_BUS_ZOOM on the stop.
    */
   void moveCamera() {
+    if (outro) {
+      // Back out to the whole map, from wherever the camera was
+      float q = CoreEase.inOutQuart(tl.progress(0, OUT_ZOOM_DURATION));
+      camera.zoom = outZoom * pow(camera.minZoom() / outZoom, q);
+      camera.x = lerp(outX, camera.mapWidth / 2, q);
+      camera.y = lerp(outY, camera.mapHeight / 2, q);
+      camera.clamp();
+      return;
+    }
     float lastZoom = camera.zoom, lastX = camera.x, lastY = camera.y;
     float stopX = camera.mapX(DataBus.STOP_LAT, DataBus.STOP_LON);
     float stopY = camera.mapY(DataBus.STOP_LAT, DataBus.STOP_LON);
-    Glide next = nextBus();
 
-    // Where the camera is heading: the stop and the bus, with their labels at rest
+    // Where the camera is heading: the stop and the live buses, with their labels at rest
     // (sizes from the last frame), worked out by the camera itself
     ArrayList<CoreMapCamera.Area> stopOnly = new ArrayList<CoreMapCamera.Area>();
     stopOnly.add(stopLabel.area(stopX, stopY));
-    if (next != null) {
-      ArrayList<CoreMapCamera.Area> both = new ArrayList<CoreMapCamera.Area>(stopOnly);
-      both.add(busLabel.area(next.x(), next.y()));
+    ArrayList<CoreMapCamera.Area> both = new ArrayList<CoreMapCamera.Area>(stopOnly);
+    for (int i = 0; i < departures.size(); i++) {
+      Glide g = busOf(departures.get(i));
+      if (g != null) both.add(busLabels[i].area(g.x(), g.y()));
+    }
+    if (both.size() > 1) {
       camera.fitAreas(both, FIT_MARGIN, 1000);
       fitZoom = camera.zoom;
       if (fitZoom > MAX_ZOOM) camera.fitAreas(both, FIT_MARGIN, MAX_ZOOM);
@@ -369,11 +436,10 @@ class ScreenBus extends CoreScreen {
   }
 
   /** Black over the part of each blind that isn't open yet: the map is drawn only once. */
-  void drawBlinds() {
+  void drawBlinds(float open) {
     pushStyle();
     noStroke();
     fill(BACKGROUND);
-    float open = tl.progress(0, BLINDS_LENGTH);   // linear while tuning
     for (int i = 0; i * BLIND_HEIGHT < height; i++) {
       if (open < 1) rect(0, i * BLIND_HEIGHT, width, (1 - open) * BLIND_HEIGHT);
     }
@@ -397,22 +463,28 @@ class ScreenBus extends CoreScreen {
   void drawLabels(boolean blindsDone) {
     pushStyle();
     textFont(fontMapLabel);
+    if (outro) planOutroFades();
+    boolean oursShown = oursOut < 0 || tl.t() < oursOut;   // the outro fades ours last
 
-    // The next bus is docked on our stop while it's there, or when it has no live bus
-    DataBus.Departure next = nextDeparture();
-    Glide g = nextBus();
+    // A big label is docked on our stop while its bus is there, or when it has no live
+    // bus. The first docked one carries our stop's box.
     float stopX = camera.mapX(DataBus.STOP_LAT, DataBus.STOP_LON);
     float stopY = camera.mapY(DataBus.STOP_LAT, DataBus.STOP_LON);
     float dockPx = DOCK_RADIUS * mapFrame.getFloat("sizePx") / mapFrame.getFloat("metresAcross");
-    boolean docked = next != null && (g == null || dist(g.x(), g.y(), stopX, stopY) <= dockPx);
-    dockAlpha = constrain(dockAlpha + (docked ? 1 : -1) / (LABEL_FADE * FRAME_RATE), 0, 1);
+    boolean[] docked = new boolean[busLabels.length];
+    int boxOn = -1;   // which big label carries the stop box
+    for (int i = 0; i < departures.size(); i++) {
+      Glide g = busOf(departures.get(i));
+      docked[i] = g == null || dist(g.x(), g.y(), stopX, stopY) <= dockPx;
+      if (docked[i] && boxOn < 0) boxOn = i;
+    }
 
-    // Our stop: shown while on screen, except while docked on the bus label
+    // Our stop: shown while on screen, except while docked on a big label
     float sx = camera.screenX(stopX), sy = camera.screenY(stopY);
-    stopLabel.text = STOP_LABEL;
-    stopLabel.w = max(textWidth(STOP_ICON), textWidth(STOP_LABEL)) + 2 * LABEL_PAD;
-    stopLabel.h = 2 * LABEL_ROW;
-    stopLabel.update(onScreen(sx, sy) && !docked, sx, sy);
+    stopLabel.text = STOP_ICON + " " + STOP_LABEL;
+    stopLabel.w = textWidth(stopLabel.text) + 2 * LABEL_PAD;
+    stopLabel.h = LABEL_ROW;
+    stopLabel.update(onScreen(sx, sy) && boxOn < 0 && oursShown, sx, sy);
 
     // Every other bus on screen: its line number. After the blinds they fade in by group;
     // shuffled, so each label made gets a random group.
@@ -421,7 +493,7 @@ class ScreenBus extends CoreScreen {
     for (String id : ids) {
       Glide o = glides.get(id);
       float x = camera.screenX(o.x()), y = camera.screenY(o.y());
-      boolean show = onScreen(x, y) && !(next != null && id.equals(next.vehicleId));
+      boolean show = onScreen(x, y) && departures.stream().noneMatch(d -> id.equals(d.vehicleId));
       Label l = otherLabels.get(id);
       if (l == null) {
         if (!show) continue;
@@ -433,50 +505,58 @@ class ScreenBus extends CoreScreen {
       l.ours = o.line.equals(OUR_LINE) && o.destination.equals(OUR_DESTINATION);
       l.w = textWidth(l.text) + 2 * LABEL_PAD;
       l.h = LABEL_ROW;
-      l.fade = blindsDone ? tl.progress(OTHERS_WAIT + l.group * OTHERS_STAGGER, OTHERS_FADE) : 0;
+      l.fade = othersFade(l, blindsDone);
       l.update(show, x, y);
     }
     // Faded out, or the bus is gone from the data: dropped
     otherLabels.entrySet().removeIf(e -> e.getValue().alpha == 0 || !glides.containsKey(e.getKey()));
 
-    // The next bus (its label's square is the only mark of it), or our stop when docked.
-    // Off screen, an arrow near the screen edge points toward it instead.
-    if (next != null) {
-      float x = camera.screenX(docked ? stopX : g.x()), y = camera.screenY(docked ? stopY : g.y());
+    // The big labels (their squares are the only mark of their buses), or our stop when
+    // docked. Off screen, an arrow near the screen edge points toward the bus instead.
+    for (int i = 0; i < busLabels.length; i++) {
+      Label b = busLabels[i];
+      b.dock = constrain(b.dock + (i == boxOn ? 1 : -1) / (LABEL_FADE * FRAME_RATE), 0, 1);
+      if (i >= departures.size()) {
+        b.update(false, b.pointX, b.pointY);
+        continue;
+      }
+      DataBus.Departure d = departures.get(i);
+      Glide g = busOf(d);
+      float x = camera.screenX(docked[i] ? stopX : g.x()), y = camera.screenY(docked[i] ? stopY : g.y());
       PVector p = towardEdge(x, y);
-      busLabel.arrow = onScreen(x, y) ? null : new PVector(x - width / 2, y - height / 2).normalize();
-      busLabel.text = minutesText(next);
-      busLabel.w = textWidth(busLabel.text) + 2 * LABEL_PAD;
-      busLabel.h = 2 * (LABEL_ROW + BUS_ROW_PAD);
-      busLabel.above = docked ? stopLabel.h + DOCK_GAP : 0;
+      b.arrow = onScreen(x, y) ? null : new PVector(x - width / 2, y - height / 2).normalize();
+      b.text = minutesText(d);
+      b.line = d.line;
+      b.w = textWidth(b.text) + 2 * LABEL_PAD;
+      b.h = 2 * (LABEL_ROW + BUS_ROW_PAD);
+      b.above = i == boxOn ? stopLabel.h + DOCK_GAP : 0;
       // A new bus (or docking): the label glides over instead of jumping
-      String target = (docked ? "stop" : next.vehicleId) + (busLabel.arrow != null ? " arrow" : "");
-      if (!target.equals(busTarget)) busLabel.slide = true;
-      busTarget = target;
-      busLabel.update(true, p.x, p.y);
-    } else {
-      busLabel.update(false, busLabel.pointX, busLabel.pointY);
+      String target = (docked[i] ? "stop" : d.vehicleId) + (b.arrow != null ? " arrow" : "");
+      if (!target.equals(b.target)) b.slide = true;
+      b.target = target;
+      b.update(oursShown, p.x, p.y);
     }
-    String line = next != null ? next.line : "8";
 
     ArrayList<Label> all = new ArrayList<Label>();
     for (Label l : otherLabels.values()) if (l.shown() > 0) all.add(l);
     if (stopLabel.alpha > 0) all.add(stopLabel);
-    if (busLabel.alpha > 0) all.add(busLabel);
+    for (Label b : busLabels) if (b.alpha > 0) all.add(b);
     pushApart(all);
     // Only ours stay inside the screen; other buses' labels may hang over the edge
     keepOnScreen(stopLabel);
-    keepOnScreen(busLabel);
+    for (Label b : busLabels) keepOnScreen(b);
 
     strokeJoin(ROUND);   // no spike where a rounded rect's outline closes
     for (Label l : all) if (l.arrow == null) drawPointer(l, l.shown());
     for (Label l : otherLabels.values()) drawOtherBox(l, l.shown());
     if (stopLabel.alpha > 0) drawStopBox(stopLabel.left, stopLabel.top, stopLabel, stopLabel.alpha);
-    if (busLabel.alpha > 0) drawBusBox(busLabel, line);
-    if (busLabel.alpha > 0 && busLabel.arrow != null) drawArrow(busLabel);
-    if (busLabel.alpha > 0 && dockAlpha > 0) {
-      // Docked: our stop's box above the bus label, left edges lined up
-      drawStopBox(busLabel.left, busLabel.top - DOCK_GAP - stopLabel.h, stopLabel, min(busLabel.alpha, dockAlpha));
+    for (int i = busLabels.length - 1; i >= 0; i--) {   // the first on top
+      Label b = busLabels[i];
+      if (b.alpha == 0) continue;
+      drawBusBox(b);
+      if (b.arrow != null) drawArrow(b);
+      // Docked: our stop's box above the big label, left edges lined up
+      if (b.dock > 0) drawStopBox(b.left, b.top - DOCK_GAP - stopLabel.h, stopLabel, min(b.alpha, b.dock));
     }
     popStyle();
   }
@@ -539,15 +619,14 @@ class ScreenBus extends CoreScreen {
     return minutes < 1 ? "NOW" : minutes + " MIN";
   }
 
-  /** Our stop: yellow box, black text, the icon above the stop code; at (left, top), on its own or docked. */
+  /** Our stop: yellow box, black text, "⟟ B3" on one row; at (left, top), on its own or docked. */
   void drawStopBox(float left, float top, Label l, float alpha) {
     float a = alpha * 255;
     fill(MAP_YELLOW, a);
     drawLabelBox(left, top, l.w, l.h, a);
     fill(BACKGROUND, a);
     textAlign(LEFT, BASELINE);
-    text(STOP_ICON, left + LABEL_PAD, top + LABEL_BASELINE);
-    text(l.text, left + LABEL_PAD, top + LABEL_ROW + LABEL_BASELINE);
+    text(l.text, left + LABEL_PAD, top + LABEL_BASELINE);
   }
 
   /** Another bus: black box, no border, yellow line number; our line and direction inverted. */
@@ -562,7 +641,7 @@ class ScreenBus extends CoreScreen {
   }
 
   /** Two rows: "⇄  8" black on yellow, then the minutes (l.text) white on black. */
-  void drawBusBox(Label l, String line) {
+  void drawBusBox(Label l) {
     float a = l.alpha * 255;
     fill(BACKGROUND, a);
     drawLabelBox(l.left, l.top, l.w, l.h, a);
@@ -574,7 +653,7 @@ class ScreenBus extends CoreScreen {
     textAlign(LEFT, BASELINE);
     text("⇄", l.left + LABEL_PAD, l.top + BUS_ROW_PAD + LABEL_BASELINE);
     textAlign(RIGHT, BASELINE);
-    text(line, l.left + l.w - LABEL_PAD, l.top + BUS_ROW_PAD + LABEL_BASELINE);
+    text(l.line, l.left + l.w - LABEL_PAD, l.top + BUS_ROW_PAD + LABEL_BASELINE);
     fill(WHITE, a);
     textAlign(LEFT, BASELINE);
     text(l.text, l.left + LABEL_PAD, l.top + row + LABEL_BASELINE);

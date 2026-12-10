@@ -77,7 +77,9 @@ public class DataBusFake extends DataSource {
       if (along < 0) next = "fake" + i;
       double north = along * Math.cos(Math.toRadians(HEADING));
       double east = along * Math.sin(Math.toRadians(HEADING));
-      vehicles.add(vehicle("fake" + i, "8", "Runosmäki", north, east, HEADING));
+      // "At the stop" for its first 20 m past it: its departure is already dropped then,
+      // like Föli does while a late bus still stands there
+      vehicles.add(vehicle("fake" + i, "8", "Runosmäki", north, east, HEADING, along >= 0 && along < 20));
     }
 
     // The others: back and forth along their stretch (0 → 2 × STRETCH is there and back)
@@ -88,7 +90,7 @@ public class DataBusFake extends DataSource {
       double north = otherNorth[i] + along * Math.cos(Math.toRadians(otherHeading[i]));
       double east = otherEast[i] + along * Math.sin(Math.toRadians(otherHeading[i]));
       float heading = back ? (otherHeading[i] + 180) % 360 : otherHeading[i];
-      vehicles.add(vehicle("other" + i, OTHER_LINES[i % OTHER_LINES.length], "", north, east, heading));
+      vehicles.add(vehicle("other" + i, OTHER_LINES[i % OTHER_LINES.length], "", north, east, heading, false));
     }
 
     // The next five departures, on the minutes 2, 14, 26... past the hour
@@ -103,9 +105,9 @@ public class DataBusFake extends DataSource {
   }
 
   /** A bus at (north, east) metres from the stop. */
-  private static DataBus.Vehicle vehicle(String id, String line, String destination, double north, double east, float heading) {
+  private static DataBus.Vehicle vehicle(String id, String line, String destination, double north, double east, float heading, boolean atStop) {
     double lat = DataBus.STOP_LAT + north / METRES_PER_DEGREE;
     double lon = DataBus.STOP_LON + east / (METRES_PER_DEGREE * Math.cos(Math.toRadians(DataBus.STOP_LAT)));
-    return new DataBus.Vehicle(id, line, destination, lat, lon, heading);
+    return new DataBus.Vehicle(id, line, destination, lat, lon, heading, atStop);
   }
 }
