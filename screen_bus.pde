@@ -28,12 +28,12 @@ class ScreenBus extends CoreScreen {
   final float FIT_MARGIN = 60;       // screen px kept around their labels and points
   final float FIRST_GLIDE = 15;      // seconds, before a bus's update rate is known
   final float CAMERA_FOLLOW = 0.03;  // after the zoom-in: share of the way to the fit per frame
-  final float EDGE_INSET = 24;       // screen px from the edge to an off-screen bus's arrow
+  final float EDGE_INSET = 100;      // screen px from the edge to an off-screen bus's arrow
 
   // Next bus off screen (Figma "bus label" + "Polygon 1"): no pointer; a triangle beside
   // the box points toward the bus, near the screen edge on the line from the middle.
-  final float ARROW_LENGTH = 28, ARROW_WIDTH = 24;
-  final float ARROW_GAP = 26;        // px from the box's edge to the arrow's middle, along its line
+  final float ARROW_LENGTH = 56, ARROW_WIDTH = 48;
+  final float ARROW_GAP = 40;        // px from the box's edge to the arrow's middle, along its line
 
   // Intro: 60 full-width black blinds, all shrinking to nothing together
   final float BLIND_HEIGHT = 12;           // 60 blinds down 720 px
