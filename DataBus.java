@@ -30,12 +30,14 @@ public class DataBus {
   public static class Vehicle {
     public final String id;          // the same bus keeps its id between updates
     public final String line;
+    public final String destination; // "Runosmäki", "" if not known
     public final double lat, lon;
     public final float heading;      // degrees: 0 = north, 90 = east; NaN = not known yet
 
-    public Vehicle(String id, String line, double lat, double lon, float heading) {
+    public Vehicle(String id, String line, String destination, double lat, double lon, float heading) {
       this.id = id;
       this.line = line;
+      this.destination = destination;
       this.lat = lat;
       this.lon = lon;
       this.heading = heading;

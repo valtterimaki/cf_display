@@ -35,6 +35,10 @@ Tuning knobs:
   (see "Editing in Figma"). Strokes grow with the zoom (8× zoom = 8× wider).
 - To look at it: press 4 (bus is the 4th in the rotation), or for a capture set
   `scheduler.setHome("bus")` temporarily (the `look` skill).
+- Föli drops a departure as its bus pulls away, but we draw positions up to ~30 s late.
+  So a dropped departure whose bus is still drawn near the stop stays the next bus,
+  "NOW", until it's drawn `LEAVE_RADIUS` away (`updateLeaving()`, logs `[bus]`). Found
+  by vehicle id, so a line 8 at the stop going the other way never counts.
 - With `"foli"` the camera often stays zoomed out: the next bus is usually still
   outside the 1 km map (then an edge arrow shows where it is).
 
