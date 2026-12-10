@@ -145,6 +145,9 @@ CoreScheduler ──▶ current screen: INTRO → MAIN → OUTRO → DONE ──
   Name methods differently from the Processing functions the class calls.
 - P2D gotchas: an `arc()` with zero size or zero sweep prints a tessellation error — skip it.
   A stroked rounded `rect()` gets a spike where the outline closes unless `strokeJoin(ROUND)`.
+- Docs name tuning knobs and say where they live, never their current values: the code
+  is the source of truth and values get tweaked constantly. Numbers belong in docs only
+  as reasons ("below about X the map no longer fills the screen") or dated history.
 - Secrets and per-machine settings: `data/config.json` (git-ignored). Template with
   every key: `data/config.example.json` — keep it updated when adding keys.
 - Git: LF line endings (`.gitattributes`). Never commit or push on your own: only when

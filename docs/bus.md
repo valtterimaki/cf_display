@@ -26,15 +26,11 @@ Files:
 
 Tuning knobs:
 
-- `squash` in `map.json`: the tilted look (0.71). Below about 0.67 the 1.5 km tall
-  map no longer fills the screen fully zoomed out (the camera then zooms in a bit).
-- `screen_bus.pde`: `BLIND_HEIGHT` (12 px), `BLINDS_LENGTH` (0.3 s, linear);
-  `ZOOM_START` (2 s), `ZOOM_DURATION` (4 s, inOutCubic); `MAX_ZOOM` (8×);
-  `FIT_MARGIN` (80 px); `FIRST_GLIDE` (15 s); `ARROW_INSET` (24 px); `MAIN_LENGTH` (15 s).
-  Stop dot: `YELLOW` 14 px; buses: `WHITE` 12 px dot, 18 px heading line, 3 px wide.
-- Overlay (Figma "cf-preview"): black frame `FRAME_INSET` (32 px), `FRAME_RADIUS` (80),
-  `FRAME_STROKE` (4); scale bottom left, `SCALE_*`: shows the map distance across the
-  screen width at the current zoom ("2.3 KM", under 1 km "650 M").
+- `squash` in `map.json`: the tilted look. Too low and the 1.5 km tall map no longer
+  fills the screen fully zoomed out (the camera then zooms in a bit).
+- Everything else: the constants at the top of `screen_bus.pde`, grouped and commented
+  (timing, zoom, labels, the off-screen arrow, the frame and the scale). The scale shows
+  the map distance across the screen width at the current zoom.
 - Map colours and stroke widths: in Figma, then export over `data/map/map_exp.svg`
   (see "Editing in Figma"). Strokes grow with the zoom (8× zoom = 8× wider).
 - To look at it: press 4 (bus is the 4th in the rotation), or for a capture set
