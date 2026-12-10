@@ -351,5 +351,6 @@ them when done. Details can live in a topic doc, linked from here.
 - **Weather: condition image animations.** Ideas to come; if too heavy to run live on
   the Pi, they can be videos or image sequences (`CoreVideo`, [docs/video.md](docs/video.md)).
 - **Weather: intro and outro** not designed yet.
+- **Set timer: intro and outro** not designed yet; the screen cuts in and out.
 - **Home: missed timer state** (rang, nobody pressed a button) needs a design. For now
   home shows nothing for it (no arc, no text).

@@ -3,8 +3,11 @@
 // and so does 15 s without input; both cut straight to home, without the transition.
 //
 // The outer arc shows the minutes on a clock's minute scale, from 12 o'clock clockwise.
+// It follows the time to the second: whole knob steps while setting, every second while
+// the countdown runs.
 // Past a full hour, an inner arc shows the hours on the hour scale (1 h = 30°).
 // The minute arc has a thin hand from half its radius out to its end.
+// Both arcs glide to each new knob value; the minute arc snaps when crossing an hour.
 
 class ScreenSetTimer extends CoreScreen {
 
@@ -14,17 +17,41 @@ class ScreenSetTimer extends CoreScreen {
   final float HOUR_RADIUS = 284;
   final float ARC_WEIGHT = 12.5;
   final float HAND_WEIGHT = 2;
+  final float GLIDE = 0.06;   // seconds for an arc to reach a new value
 
   final float LABEL_LEFT = 240;    // text column, 240 px wide in the middle
   final float LABEL_RIGHT = 480;
   final float TITLE_BOTTOM = 304;  // bottom of "TIMER"
   final float TIME_CENTER = 360.5;
   final float UNITS_BOTTOM = 455;  // bottom of "HRS" and "MINS"
+  final float SECONDS_LEFT = 486;  // small seconds after the minutes
+  final float SECONDS_CENTER = 383;
 
   float lastInput;
+  ArcGlide minuteArc, hourArc;   // in turns of a full circle
+  int arcHours;
 
   void start() {
     lastInput = now();
+    arcHours = arcHours(timeLeft());
+    minuteArc = new ArcGlide(minuteTurns(timeLeft()));
+    hourArc = new ArcGlide(arcHours / 12.0);
+  }
+
+  /** Whole seconds left, like the text. Not rounded up: the start waits for the next
+   *  wall-clock second (up to 1 s extra, CoreTimer.run()), so 25:00.4 must stay 25:00. */
+  int timeLeft() {
+    return (int) timer.remaining(now());
+  }
+
+  // The arcs roll over only after a full hour: 60 min is a full minute circle and no
+  // hour arc yet; 61 min is one minute plus one hour.
+  int arcHours(int seconds) {
+    return max(0, seconds - 1) / 3600;
+  }
+
+  float minuteTurns(int seconds) {
+    return (seconds - arcHours(seconds) * 3600) / 3600.0;
   }
 
   void drawIntro() {
@@ -34,16 +61,18 @@ class ScreenSetTimer extends CoreScreen {
   void drawMain() {
     background(BACKGROUND);
 
-    // Whole minutes, rounded up: a running timer shows the minute it's in
-    int minutes = ceil(timer.remaining(now()) / 60);
-    int h = minutes / 60;
-    int m = minutes % 60;
+    // The text counts down second by second once the timer runs ("00" while setting)
+    int total = timeLeft();
+    int h = total / 3600;
+    int m = (total / 60) % 60;
+    int sec = total % 60;
 
-    // The arcs roll over only after a full hour: 60 min is a full minute circle and no
-    // hour arc yet; 61 min is one minute plus one hour.
-    int arcHours = max(0, minutes - 1) / 60;
-    drawTimerArc(MINUTE_RADIUS, (minutes - arcHours * 60) / 60.0, true);
-    drawTimerArc(HOUR_RADIUS, arcHours / 12.0, false);
+    int hours = arcHours(total);
+    minuteArc.aim(minuteTurns(total), hours != arcHours);
+    hourArc.aim(hours / 12.0, false);
+    arcHours = hours;
+    drawTimerArc(MINUTE_RADIUS, minuteArc.value(), true);
+    drawTimerArc(HOUR_RADIUS, hourArc.value(), false);
 
     noStroke();
     fill(CLOCK_TIMER);
@@ -57,6 +86,10 @@ class ScreenSetTimer extends CoreScreen {
     textFont(fontSetTimer);
     textAlign(CENTER, CENTER);
     text(h + ":" + nf(m, 2), width / 2, TIME_CENTER);
+
+    textFont(fontSetTimerLabel);
+    textAlign(LEFT, CENTER);
+    text(nf(sec, 2), SECONDS_LEFT, SECONDS_CENTER);
 
     if (now() - lastInput >= TIMEOUT) scheduler.interrupt("home", now());
   }
@@ -93,6 +126,27 @@ class ScreenSetTimer extends CoreScreen {
     if (action.type == HwAction.Type.TIMER_BUTTON) {
       timer.startNow(now(), CoreClock.secondFraction());
       scheduler.interrupt("home", now());
+    }
+  }
+
+  /** A value that eases to each new target in GLIDE seconds. */
+  class ArcGlide {
+    float from, to, startedAt;
+
+    ArcGlide(float value) {
+      from = to = value;
+    }
+
+    void aim(float target, boolean snap) {
+      if (target == to) return;
+      from = snap ? target : value();
+      to = target;
+      startedAt = now();
+    }
+
+    float value() {
+      float t = constrain((now() - startedAt) / GLIDE, 0, 1);
+      return lerp(from, to, CoreEase.outCubic(t));
     }
   }
 }
