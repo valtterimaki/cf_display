@@ -220,7 +220,8 @@ the real geometry, not a road map.
      keys out. Fetched every 5 s.
    - The all-vehicles feed `/siri/vm` (1 MB of JSON per call, 176 KB gzipped, sent
      gzipped even unasked) only every `ALL_EVERY`-th fetch, for the other buses near the
-     stop. If it fails, line 8 carries on: the last other buses are kept and it's tried
+     stop, and only while the bus screen shows, comes later in the visit, or is being
+     browsed to (`DataStore.otherBusesWanted()`, set by `CoreTriggers`). If it fails, line 8 carries on: the last other buses are kept and it's tried
      again next fetch, until they're older than `NEARBY_MAX_AGE` (then dropped).
    - No headings in either feed (`bearing` is missing for every vehicle): worked out
      from how a bus moved since the last fetch; NaN until it has moved 5 m.

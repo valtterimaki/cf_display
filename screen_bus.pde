@@ -1,5 +1,5 @@
-// Bus timetables (docs/bus.md): a map around the stop, later with live line 8 buses
-// and the next departures.
+// Bus timetables (docs/bus.md): a map around the stop with the live buses, labels for
+// our stop and the next line 8 departure, and an error box while Föli is down.
 //
 // The map (one retained PShape from ui_assets.pde), the labels and the camera. Labels:
 // our stop, the bus of the next line 8 departure (minutes left), and every other bus on
@@ -580,7 +580,7 @@ class ScreenBus extends CoreScreen {
 
     strokeJoin(ROUND);   // no spike where a rounded rect's outline closes
     for (Label l : all) if (l.arrow == null) drawPointer(l, l.shown());
-    for (Label l : otherLabels.values()) drawOtherBox(l, l.shown());
+    for (Label l : otherLabels.values()) if (l.shown() > 0) drawOtherBox(l, l.shown());
     if (stopLabel.alpha > 0) drawStopBox(stopLabel.left, stopLabel.top, stopLabel, stopLabel.alpha);
     for (int i = busLabels.length - 1; i >= 0; i--) {   // the first on top
       Label b = busLabels[i];

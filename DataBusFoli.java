@@ -26,7 +26,8 @@ import processing.data.JSONObject;
  * The stop feed (about 5 KB, every fetch) has every coming departure from the stop, and
  * for the monitored ones the live position of the bus that will drive it, even if it's
  * still on its way the other direction. The all-vehicles feed is about 1 MB of JSON
- * (176 KB gzipped), so it's fetched only every ALL_EVERY-th time (15 s): Föli updates
+ * (176 KB gzipped), so it's fetched only while the bus screen shows or is coming
+ * (DataStore.otherBusesWanted()), and then every ALL_EVERY-th time (15 s): Föli updates
  * positions about every 15 s anyway (measured 2026-12-08). Both feeds use the same
  * vehicle ids.
  *
@@ -57,20 +58,26 @@ public class DataBusFoli extends DataSource {
   }
 
   protected void fetch() throws Exception {
-    // The other buses every ALL_EVERY-th fetch. Their feed failing mustn't stop line 8:
-    // keep the last ones and try again on the next fetch, but drop them once too old
-    // (frozen buses would look like they're standing still).
-    if (fetches % ALL_EVERY == 0) {
-      try {
-        nearby = fetchNearby();
-        nearbyMillis = System.currentTimeMillis();
-      } catch (Exception e) {
-        System.out.println("[data] bus all-vehicles fetch failed: " + e.getMessage());
-        fetches--;   // try again next time
-        if (System.currentTimeMillis() - nearbyMillis > NEARBY_MAX_AGE * 1000) nearby = new ArrayList<>();
+    // The other buses: only while the bus screen wants them (store.otherBusesWanted()),
+    // then every ALL_EVERY-th fetch, starting right away. Their feed failing mustn't stop
+    // line 8: keep the last ones and try again on the next fetch, but drop them once too
+    // old (frozen buses would look like they're standing still).
+    if (!store.otherBusesWanted()) {
+      nearby = new ArrayList<>();
+      fetches = 0;
+    } else {
+      if (fetches % ALL_EVERY == 0) {
+        try {
+          nearby = fetchNearby();
+          nearbyMillis = System.currentTimeMillis();
+        } catch (Exception e) {
+          System.out.println("[data] bus all-vehicles fetch failed: " + e.getMessage());
+          fetches--;   // try again next time
+          if (System.currentTimeMillis() - nearbyMillis > NEARBY_MAX_AGE * 1000) nearby = new ArrayList<>();
+        }
       }
+      fetches++;
     }
-    fetches++;
     JSONObject answer = get(URL);
 
     List<DataBus.Departure> departures = new ArrayList<>();
@@ -81,6 +88,7 @@ public class DataBusFoli extends DataSource {
       if (!r.getString("lineref", "").equals(LINE)) continue;
 
       long seconds = r.getLong("expecteddeparturetime", r.getLong("aimeddeparturetime", 0));
+      if (seconds == 0) continue;   // no time at all: would be 1970, first in line as "NOW"
       LocalDateTime time = LocalDateTime.ofInstant(Instant.ofEpochSecond(seconds), ZoneId.systemDefault());
       // Monitored departures carry their bus and its position; the others leave the keys out
       String id = r.hasKey("latitude") ? r.getString("vehicleref", null) : null;

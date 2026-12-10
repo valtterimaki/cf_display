@@ -66,6 +66,12 @@ public class CoreTriggers {
       scheduler.interrupt("preview", now);
     }
 
+    // The other buses' feed (1 MB a call) only while the bus screen shows, comes later in
+    // this visit, or is being browsed to: fetched ahead, so its labels are there from the start
+    store.setOtherBusesWanted("bus".equals(scheduler.currentId()) || "bus".equals(scheduler.nextId())
+      || scheduler.plannedIds().contains("bus")
+      || (browseIndex >= 0 && browseList().get(browseIndex).equals("bus")));
+
     if (browseIndex >= 0 && now - lastBrowseTurn >= BROWSE_DELAY) {
       String id = browseList().get(browseIndex);
       browseIndex = -1;

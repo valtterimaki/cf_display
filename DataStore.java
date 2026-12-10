@@ -66,6 +66,20 @@ public class DataStore {
     this.bus = bus;
   }
 
+  /**
+   * True while the bus screen shows or is coming soon (CoreTriggers decides): only then
+   * does DataBusFoli fetch the other buses (a 1 MB feed).
+   */
+  private volatile boolean otherBusesWanted = false;
+
+  public boolean otherBusesWanted() {
+    return otherBusesWanted;
+  }
+
+  public void setOtherBusesWanted(boolean wanted) {
+    this.otherBusesWanted = wanted;
+  }
+
   // --- design preview (DataPreview) ---
 
   private volatile int previewCount = 0;
