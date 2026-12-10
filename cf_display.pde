@@ -94,6 +94,7 @@ void draw() {
   scheduler.update(now());
   drawBrowseLayer();
   drawCrt();   // after everything on screen, before the debug texts so they stay readable
+  drawMask();  // the physical display mask, M key (debug_mask.pde)
 
   debugEndFrame();
   if (debugVisible) drawDebugOverlay();
@@ -194,6 +195,7 @@ void keyPressed() {
   if (crtPanelKey(key, keyCode)) return;   // C opens the CRT panel, with any hardware
   if (weatherPanelKey(key, keyCode)) return;   // W opens the weather panel
   if (flutePanelKey(key, keyCode)) return;     // F opens the fluted glass test panel
+  if (maskKey(key)) return;                    // M shows the physical display mask
   if (hardware instanceof HwSimulated) {
     ((HwSimulated) hardware).keyPressed(key, keyCode);
   }

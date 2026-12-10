@@ -110,6 +110,7 @@ void loadAssets() {
 
   loadCrt();   // CRT effect settings and shader source (fx_crt.pde)
   loadFlute(); // fluted glass test shader (fx_flute.pde)
+  loadMask();  // physical display mask overlay (debug_mask.pde)
   loadLineSettings();   // line-built weather images (ui_condition_lines.pde)
 
   println("[assets] loaded in " + (millis() - startMillis) + " ms");

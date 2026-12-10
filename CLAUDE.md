@@ -125,7 +125,7 @@ CoreScheduler ──▶ current screen: INTRO → MAIN → OUTRO → DONE ──
 ### Hardware
 
 - Code reacts to `HwAction`s, never to raw keys/pins. Add new actions to `HwAction`.
-  Exception: the dev panels (C CRT, W weather, F fluted glass) read the keyboard directly,
+  Exception: the dev panels (C CRT, W weather, F fluted glass) and the M mask overlay read the keyboard directly,
   as dev tools for any hardware. Only one is open at a time (`closePanels()`).
 - `HwSimulated` (desktop, keyboard/mouse) and `HwPi` (GPIO) chosen by `"hardware"` in config.
 
