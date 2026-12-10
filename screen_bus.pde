@@ -640,7 +640,7 @@ class ScreenBus extends CoreScreen {
     text(l.text, l.left + LABEL_PAD, l.top + LABEL_BASELINE);
   }
 
-  /** Two rows: "⇄  8" black on yellow, then the minutes (l.text) white on black. */
+  /** Two rows: "⇄  8" black on yellow, then the minutes (l.text) yellow on black, white when "NOW". */
   void drawBusBox(Label l) {
     float a = l.alpha * 255;
     fill(BACKGROUND, a);
@@ -654,7 +654,7 @@ class ScreenBus extends CoreScreen {
     text("⇄", l.left + LABEL_PAD, l.top + BUS_ROW_PAD + LABEL_BASELINE);
     textAlign(RIGHT, BASELINE);
     text(l.line, l.left + l.w - LABEL_PAD, l.top + BUS_ROW_PAD + LABEL_BASELINE);
-    fill(WHITE, a);
+    fill(l.text.equals("NOW") ? WHITE : MAP_YELLOW, a);   // white only under a minute
     textAlign(LEFT, BASELINE);
     text(l.text, l.left + LABEL_PAD, l.top + row + LABEL_BASELINE);
   }
