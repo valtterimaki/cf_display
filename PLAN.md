@@ -331,9 +331,8 @@ them when done. Details can live in a topic doc, linked from here.
 - **Real screen content:** most screens are still placeholders.
 - **Bus screen:** frame rate on the Pi to measure; crowded labels to judge on the real
   screen. List in [docs/bus.md](docs/bus.md) ("Open").
-- **Bus: Föli down.** When Föli's live feeds fail or answer `SIRI_NO_DATA` (seen
-  2026-12-09 morning, both feeds empty), the screen silently shows only the stop. The
-  UI should say the live data is missing; how needs a design.
+- ~~**Bus: Föli down.**~~ Done 2026-12-10: an error box with Föli's error
+  ([docs/bus.md](docs/bus.md)).
 - **Calendar fetch failure warning** needs a design ([docs/calendar.md](docs/calendar.md)).
 - **Display:** HDMI or DSI? Affects Pi config in step 8.
 - ~~**Calendar:** Graph or ICS?~~ Decided: ICS links (see 2.7). Client accounts

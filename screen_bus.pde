@@ -88,6 +88,15 @@ class ScreenBus extends CoreScreen {
   final float DOCK_GAP = 6;                // px between the docked stop box and the bus box
   final float AT_STOP_RADIUS = 40;         // metres: a bus Föli flags at a stop this near ours is at ours
 
+  // Föli down (Figma "Frame 65"): no bus data for DOWN_AFTER seconds. The camera stays
+  // fully zoomed out, no labels, and a black box with two red rows, centred near the top:
+  // ERROR_TITLE, then the source's error ("HTTP 503 UNAVAILABLE", "SIRI_NO_DATA"...).
+  // Fades like the labels (LABEL_FADE).
+  final float DOWN_AFTER = 30;             // seconds without data: a single failed fetch doesn't count
+  final String ERROR_TITLE = "⚠ ERROR, NO DATA ⚠";
+  final String ERROR_UNKNOWN = "NO ANSWER";   // no error recorded (a fetch still waiting)
+  final float ERROR_TOP = 166;
+
   /**
    * A label's box on screen and the map point it points at. The box moves with its
    * point right away (as the camera zooms or the bus glides); only how far it's been
@@ -162,6 +171,9 @@ class ScreenBus extends CoreScreen {
   float oursOut = -1;          // when our labels start fading
   float blindsClose = -1;      // when the blinds start closing
 
+  boolean down = false;        // Föli down this frame, see busDown()
+  float errorAlpha = 0;        // the error box: 0 = hidden, 1 = shown
+
   Label stopLabel = new Label();
   Label[] busLabels = {new Label(), new Label()};   // the big labels, see pickDepartures()
   ArrayList<DataBus.Departure> departures = new ArrayList<DataBus.Departure>();   // what they show, this frame
@@ -190,6 +202,7 @@ class ScreenBus extends CoreScreen {
 
   void drawIntro() {
     updateGlides();
+    down = busDown();
     pickDepartures();
     moveCamera();   // the zoom starts in MAIN, so here it's fully zoomed out
     background(BACKGROUND);
@@ -206,6 +219,7 @@ class ScreenBus extends CoreScreen {
       zoomStart = OTHERS_WAIT + max(0, groups - 1) * OTHERS_STAGGER + OTHERS_FADE + ZOOM_WAIT;
     }
     updateGlides();
+    down = busDown();
     pickDepartures();
     moveCamera();
     background(BACKGROUND);
@@ -223,6 +237,7 @@ class ScreenBus extends CoreScreen {
       outY = camera.y;
     }
     updateGlides();
+    down = busDown();
     pickDepartures();
     moveCamera();
     background(BACKGROUND);
@@ -306,7 +321,7 @@ class ScreenBus extends CoreScreen {
   void pickDepartures() {
     departures.clear();
     DataBus bus = store.bus();
-    if (bus == null) return;
+    if (bus == null || down) return;
     boolean anyAtStop = false;
     for (DataBus.Vehicle v : bus.vehicles) {
       if (!atOurStop(v)) continue;
@@ -319,6 +334,19 @@ class ScreenBus extends CoreScreen {
     }
     int keep = anyAtStop ? busLabels.length : 1;
     while (departures.size() > keep) departures.remove(departures.size() - 1);
+  }
+
+  /** The bus source: true once it has had no data for DOWN_AFTER seconds, or never had any after an error. */
+  boolean busDown() {
+    DataSource s = busSource();
+    if (s == null || s.status() == DataSource.Status.WAITING) return false;
+    float age = s.secondsSinceUpdate();
+    return age < 0 || age > DOWN_AFTER;
+  }
+
+  DataSource busSource() {
+    for (DataSource s : store.sources()) if (s.name().equals("bus")) return s;
+    return null;
   }
 
   /** A line 8 to Runosmäki that Föli flags as standing at a stop near ours. */
@@ -371,7 +399,11 @@ class ScreenBus extends CoreScreen {
       Glide g = busOf(departures.get(i));
       if (g != null) both.add(busLabels[i].area(g.x(), g.y()));
     }
-    if (both.size() > 1) {
+    if (down) {
+      camera.zoom = camera.minZoom();   // Föli down: the whole map
+      camera.x = camera.mapWidth / 2;
+      camera.y = camera.mapHeight / 2;
+    } else if (both.size() > 1) {
       camera.fitAreas(both, FIT_MARGIN, 1000);
       fitZoom = camera.zoom;
       if (fitZoom > MAX_ZOOM) camera.fitAreas(both, FIT_MARGIN, MAX_ZOOM);
@@ -484,7 +516,7 @@ class ScreenBus extends CoreScreen {
     stopLabel.text = STOP_ICON + " " + STOP_LABEL;
     stopLabel.w = textWidth(stopLabel.text) + 2 * LABEL_PAD;
     stopLabel.h = LABEL_ROW;
-    stopLabel.update(onScreen(sx, sy) && boxOn < 0 && oursShown, sx, sy);
+    stopLabel.update(onScreen(sx, sy) && boxOn < 0 && oursShown && !down, sx, sy);
 
     // Every other bus on screen: its line number. After the blinds they fade in by group;
     // shuffled, so each label made gets a random group.
@@ -493,7 +525,7 @@ class ScreenBus extends CoreScreen {
     for (String id : ids) {
       Glide o = glides.get(id);
       float x = camera.screenX(o.x()), y = camera.screenY(o.y());
-      boolean show = onScreen(x, y) && departures.stream().noneMatch(d -> id.equals(d.vehicleId));
+      boolean show = !down && onScreen(x, y) && departures.stream().noneMatch(d -> id.equals(d.vehicleId));
       Label l = otherLabels.get(id);
       if (l == null) {
         if (!show) continue;
@@ -558,7 +590,25 @@ class ScreenBus extends CoreScreen {
       // Docked: our stop's box above the big label, left edges lined up
       if (b.dock > 0) drawStopBox(b.left, b.top - DOCK_GAP - stopLabel.h, stopLabel, min(b.alpha, b.dock));
     }
+
+    errorAlpha = constrain(errorAlpha + (down && blindsDone && oursShown ? 1 : -1) / (LABEL_FADE * FRAME_RATE), 0, 1);
+    if (errorAlpha > 0) drawErrorBox(errorAlpha);
     popStyle();
+  }
+
+  /** Föli down: black box, centred, two red rows (ERROR_TITLE, then the error). */
+  void drawErrorBox(float alpha) {
+    DataSource s = busSource();
+    String message = s == null || s.lastError() == null ? ERROR_UNKNOWN : s.lastError().toUpperCase();
+    float w = max(textWidth(ERROR_TITLE), textWidth(message)) + 2 * LABEL_PAD;
+    float a = alpha * 255;
+    noStroke();
+    fill(BACKGROUND, a);
+    rect((width - w) / 2, ERROR_TOP, w, 2 * LABEL_ROW, LABEL_RADIUS);
+    fill(RED, a);
+    textAlign(CENTER, BASELINE);
+    text(ERROR_TITLE, width / 2, ERROR_TOP + LABEL_BASELINE);
+    text(message, width / 2, ERROR_TOP + LABEL_ROW + LABEL_BASELINE);
   }
 
   /**

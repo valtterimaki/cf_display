@@ -8,8 +8,7 @@ live line 8 buses on it, and the next departures. Work in progress, see the step
 On screen: blinds intro, the Figma-styled map with its frame and scale, live buses
 gliding with labels (our stop, the next line 8 departure, every other bus), the camera
 fitting the stop and the next bus, an edge arrow when that bus is off screen, and the
-outro (the intro backwards). Not yet: what shows when Föli is down (design coming), the
-Pi measurement.
+outro (the intro backwards), and the Föli-down error box. Not yet: the Pi measurement.
 
 Files:
 
@@ -43,6 +42,13 @@ Tuning knobs:
   stop. Never more than two. Once a bus moves, waiting at the lights too, it's out:
   Föli drops a departure the moment its bus starts moving. Our stop's box docks on the
   first big label at the stop. The camera fits the stop and every big label's live bus.
+- Föli down (Figma "Frame 65", 2026-12-10): once the bus source has had no data for
+  `DOWN_AFTER` seconds (one failed fetch doesn't count), the camera stays fully zoomed
+  out, no labels show, and a black box near the top says "⚠ ERROR, NO DATA ⚠" and the
+  source's last error. `DataBusFoli.get()` keeps those short: Föli's own status
+  (`SIRI_NO_DATA`), "HTTP 503 UNAVAILABLE" and the like, "NO CONNECTION", "TIMEOUT",
+  "BAD ANSWER". The fake source never stays down that long: to see it, run `"foli"`
+  offline.
 - With `"foli"` the camera often stays zoomed out: the next bus is usually still
   outside the 1 km map (then an edge arrow shows where it is).
 
@@ -212,8 +218,10 @@ the real geometry, not a road map.
      the live lat/lon and `vehicleref` of the bus that will drive it, even while it's
      still driving the other way before turning. Unmonitored departures leave those
      keys out. Fetched every 5 s.
-   - Not the all-vehicles feed `/siri/vm`: 1 MB of JSON per call (176 KB gzipped, sent
-     gzipped even unasked), too heavy for the Pi every few seconds.
+   - The all-vehicles feed `/siri/vm` (1 MB of JSON per call, 176 KB gzipped, sent
+     gzipped even unasked) only every `ALL_EVERY`-th fetch, for the other buses near the
+     stop. If it fails, line 8 carries on: the last other buses are kept and it's tried
+     again next fetch, until they're older than `NEARBY_MAX_AGE` (then dropped).
    - No headings in either feed (`bearing` is missing for every vehicle): worked out
      from how a bus moved since the last fetch; NaN until it has moved 5 m.
    - Positions change about every 15 s (`recordedattime` steps of 15 s, measured
@@ -240,7 +248,6 @@ Decided (2026-12-10):
 - Crowded labels with real data: look on the real screen first, fix only if needed.
 
 Open:
-- Föli down: what the screen shows when the live feeds fail (design coming, PLAN.md §5).
 - Crowded labels, if they turn out to be a problem (see above).
 - Zoom range (max 8× now; zooming out past the map needs a bigger download:
   `metresAcross` / `metresTall` in `map.json`, then rebuild).

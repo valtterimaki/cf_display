@@ -4,6 +4,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -38,6 +39,7 @@ public class DataBusFoli extends DataSource {
   private static final String URL_ALL = "https://data.foli.fi/siri/vm";
   private static final int ALL_EVERY = 3;            // fetches: 3 × 5 s = 15 s
   private static final double NEAR_METRES = 2000;    // other buses this near the stop are kept
+  private static final float NEARBY_MAX_AGE = 45;    // seconds: older other-bus positions are dropped
   private static final String LINE = "8";
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
   private static final double MIN_MOVE_METRES = 5;   // less: GPS jitter, keep the old heading
@@ -46,6 +48,7 @@ public class DataBusFoli extends DataSource {
   private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
   private final Map<String, DataBus.Vehicle> lastSeen = new HashMap<>();   // by vehicle id
   private List<DataBus.Vehicle> nearby = new ArrayList<>();   // from the last all-vehicles fetch
+  private long nearbyMillis = 0;                              // when `nearby` was fetched
   private int fetches = 0;
 
   public DataBusFoli(DataStore store) {
@@ -54,7 +57,20 @@ public class DataBusFoli extends DataSource {
   }
 
   protected void fetch() throws Exception {
-    if (fetches++ % ALL_EVERY == 0) nearby = fetchNearby();
+    // The other buses every ALL_EVERY-th fetch. Their feed failing mustn't stop line 8:
+    // keep the last ones and try again on the next fetch, but drop them once too old
+    // (frozen buses would look like they're standing still).
+    if (fetches % ALL_EVERY == 0) {
+      try {
+        nearby = fetchNearby();
+        nearbyMillis = System.currentTimeMillis();
+      } catch (Exception e) {
+        System.out.println("[data] bus all-vehicles fetch failed: " + e.getMessage());
+        fetches--;   // try again next time
+        if (System.currentTimeMillis() - nearbyMillis > NEARBY_MAX_AGE * 1000) nearby = new ArrayList<>();
+      }
+    }
+    fetches++;
     JSONObject answer = get(URL);
 
     List<DataBus.Departure> departures = new ArrayList<>();
@@ -109,20 +125,52 @@ public class DataBusFoli extends DataSource {
     return found;
   }
 
-  /** One Föli answer as JSON; throws unless it's HTTP 200 with status OK. */
+  /**
+   * One Föli answer as JSON; throws unless it's HTTP 200 with status OK. The error
+   * messages are short, for the bus screen's error box: "HTTP 503 UNAVAILABLE",
+   * Föli's own status ("SIRI_NO_DATA", seen 2026-12-09), "NO CONNECTION", "TIMEOUT",
+   * "BAD ANSWER".
+   */
   private JSONObject get(String url) throws Exception {
     HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).GET().build();
-    HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
-    if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
-
-    byte[] body = response.body();
-    // Föli sometimes gzips without being asked, and Java doesn't unpack it by itself
-    if (response.headers().firstValue("Content-Encoding").orElse("").equals("gzip")) {
-      body = new GZIPInputStream(new ByteArrayInputStream(body)).readAllBytes();
+    HttpResponse<byte[]> response;
+    try {
+      response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+    } catch (HttpTimeoutException e) {
+      throw new IOException("TIMEOUT");
+    } catch (IOException e) {
+      throw new IOException("NO CONNECTION");   // offline, DNS, refused (Java's own message is often empty)
     }
-    JSONObject answer = JSONObject.parse(new String(body, StandardCharsets.UTF_8));
-    if (!answer.getString("status", "").equals("OK")) throw new IOException("Föli status " + answer.getString("status", "?"));
+    if (response.statusCode() != 200) throw new IOException(httpText(response.statusCode()));
+
+    JSONObject answer;
+    try {
+      byte[] body = response.body();
+      // Föli sometimes gzips without being asked, and Java doesn't unpack it by itself
+      if (response.headers().firstValue("Content-Encoding").orElse("").equals("gzip")) {
+        body = new GZIPInputStream(new ByteArrayInputStream(body)).readAllBytes();
+      }
+      answer = JSONObject.parse(new String(body, StandardCharsets.UTF_8));
+    } catch (Exception e) {
+      throw new IOException("BAD ANSWER");   // not gzip or not JSON
+    }
+    if (answer == null) throw new IOException("BAD ANSWER");
+    String status = answer.getString("status", "?");
+    if (!status.equals("OK")) throw new IOException(status);
     return answer;
+  }
+
+  /** "HTTP 503 UNAVAILABLE": the code, and a word for the ones a server is likely to send. */
+  private static String httpText(int code) {
+    switch (code) {
+      case 404: return "HTTP 404 NOT FOUND";
+      case 429: return "HTTP 429 TOO MANY CALLS";
+      case 500: return "HTTP 500 SERVER ERROR";
+      case 502: return "HTTP 502 BAD GATEWAY";
+      case 503: return "HTTP 503 UNAVAILABLE";
+      case 504: return "HTTP 504 GATEWAY TIMEOUT";
+      default:  return "HTTP " + code;
+    }
   }
 
   /** Heading from the bus's last position to the new one; the old heading if it barely moved. */
