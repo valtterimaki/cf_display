@@ -333,6 +333,10 @@ them when done. Details can live in a topic doc, linked from here.
   screen. List in [docs/bus.md](docs/bus.md) ("Open").
 - ~~**Bus: Föli down.**~~ Done 2026-12-10: an error box with Föli's error
   ([docs/bus.md](docs/bus.md)).
+- **Bus: departure without a live bus** (Föli not tracking it, frozen position, or the
+  wrong bus) needs a design. For now it gets no big label ([docs/bus.md](docs/bus.md)).
+- **Bus: frozen positions** (no report for `POSITION_MAX_AGE`) need a design. For now
+  the bus is hidden ([docs/bus.md](docs/bus.md)).
 - **Calendar fetch failure warning** needs a design ([docs/calendar.md](docs/calendar.md)).
 - **Display:** HDMI or DSI? Affects Pi config in step 8.
 - ~~**Calendar:** Graph or ICS?~~ Decided: ICS links (see 2.7). Client accounts

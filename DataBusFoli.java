@@ -45,6 +45,7 @@ public class DataBusFoli extends DataSource {
   private static final String LINE = "8";
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
   private static final double MIN_MOVE_METRES = 5;   // less: GPS jitter, keep the old heading
+  private static final long POSITION_MAX_AGE = 60;   // seconds: an older position report isn't shown (Föli keeps them "valid" 10 min)
 
   private final DataStore store;
   private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
@@ -103,7 +104,8 @@ public class DataBusFoli extends DataSource {
       if (seconds == 0) continue;   // no time at all: would be 1970, first in line as "NOW"
       LocalDateTime time = LocalDateTime.ofInstant(Instant.ofEpochSecond(seconds), ZoneId.systemDefault());
       // Monitored departures carry their bus and its position; the others leave the keys out
-      String liveId = r.hasKey("latitude") ? r.getString("vehicleref", null) : null;
+      // A frozen position (GPS off) counts as no live bus: never drawn where it no longer is
+      String liveId = r.hasKey("latitude") && fresh(r) ? r.getString("vehicleref", null) : null;
       // The stop feed sometimes keeps a stale departure with the wrong bus on it (seen
       // 2026-12-10: "in 3 min" with a bus 1.6 km north, driving away). A bus drives one
       // block (blockref), so if the all-vehicles feed says it's on another block, it isn't
@@ -151,7 +153,7 @@ public class DataBusFoli extends DataSource {
       if (v.getString("lineref", "").equals(LINE) && v.hasKey("blockref")) blocks.put(v.getString("vehicleref", (String) key), v.getString("blockref"));
       String nextStop = v.getString("next_stoppointref", "");
       stops.put(v.getString("vehicleref", (String) key), nextStop);
-      if (!v.hasKey("latitude")) continue;
+      if (!v.hasKey("latitude") || !fresh(v)) continue;
       double lat = v.getDouble("latitude"), lon = v.getDouble("longitude");
       double north = (lat - DataBus.STOP_LAT) * 111319.5;
       double east = (lon - DataBus.STOP_LON) * 111319.5 * Math.cos(Math.toRadians(lat));
@@ -209,6 +211,11 @@ public class DataBusFoli extends DataSource {
       case 504: return "HTTP 504 GATEWAY TIMEOUT";
       default:  return "HTTP " + code;
     }
+  }
+
+  /** The position report (recordedattime, epoch seconds) is at most POSITION_MAX_AGE old. */
+  private static boolean fresh(JSONObject r) {
+    return System.currentTimeMillis() / 1000 - r.getLong("recordedattime", 0) <= POSITION_MAX_AGE;
   }
 
   /** Heading from the bus's last position to the new one; the old heading if it barely moved. */

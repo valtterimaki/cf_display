@@ -9,6 +9,8 @@
 //
 // Föli sends a new position about every 15 s; each bus glides from where it's drawn
 // to its new position, over as long as the last update took, so it moves steadily.
+// A bus at our stop (atOurStop()) doesn't glide: it's drawn right where Föli puts it.
+// No bus is ever drawn anywhere but its own position.
 
 class ScreenBus extends CoreScreen {
 
@@ -84,7 +86,7 @@ class ScreenBus extends CoreScreen {
   final float LABEL_MARGIN = 8;            // px from the screen edge
   final float LABEL_FADE = 0.3;            // seconds to fade in or out
   final float OTHERS_FADE = 0.1;           // seconds each group takes to fade in
-  final float DOCK_RADIUS = 40;            // metres: a bus this near the stop is at the stop
+  final float DOCK_RADIUS = 40;            // metres: Föli must also put a bus this near for it to be at our stop
   final float DOCK_GAP = 6;                // px between the docked stop box and the bus box
 
   // Föli down (Figma "Frame 65"): no bus data for DOWN_AFTER seconds. The camera stays
@@ -292,6 +294,12 @@ class ScreenBus extends CoreScreen {
         g.fromX = g.toX = x;
         g.fromY = g.toY = y;
         g.start = now();
+      } else if (atOurStop(v)) {
+        // At our stop: exactly where Föli says, no lagging glide
+        g.fromX = g.toX = x;
+        g.fromY = g.toY = y;
+        g.start = now();
+        g.duration = 0;
       } else if (x != g.toX || y != g.toY) {
         // Glide as long as the last update took, so the speed stays even
         float sinceLast = now() - g.start;
@@ -316,6 +324,8 @@ class ScreenBus extends CoreScreen {
    * departure (a late bus can still be boarding); once it moves, waiting at the lights
    * too, it's out. With a bus at the stop: two labels, that bus and the next departure
    * (or the two at the stop). Without: one, the next departure. Once a frame.
+   * Departures without a live bus are left out until they have a design (PLAN.md §5):
+   * drawn on the stop, they looked like a bus standing there.
    */
   void pickDepartures() {
     departures.clear();
@@ -328,6 +338,7 @@ class ScreenBus extends CoreScreen {
       if (!hasDeparture(bus, v.id)) departures.add(new DataBus.Departure(v.line, v.destination, CoreClock.now(), v.id));
     }
     for (DataBus.Departure d : bus.departures) {
+      if (vehicleOf(bus, d.vehicleId) == null) continue;
       if (d.vehicleId != null && bus.vehicles.stream().anyMatch(v -> v.id.equals(d.vehicleId) && atOurStop(v))) anyAtStop = true;
       departures.add(d);
     }
@@ -348,9 +359,26 @@ class ScreenBus extends CoreScreen {
     return null;
   }
 
-  /** A line 8 to Runosmäki that Föli says is standing at our stop. */
+  /**
+   * A line 8 to Runosmäki standing at our stop: Föli says so (its stop id, DataBusFoli)
+   * and its reported position is within DOCK_RADIUS. Both, never one alone.
+   */
   boolean atOurStop(DataBus.Vehicle v) {
-    return v.atStop && v.line.equals(OUR_LINE) && v.destination.equals(OUR_DESTINATION);
+    return v != null && v.atStop && v.line.equals(OUR_LINE) && v.destination.equals(OUR_DESTINATION)
+      && metresFromStop(v.lat, v.lon) <= DOCK_RADIUS;
+  }
+
+  DataBus.Vehicle vehicleOf(DataBus bus, String id) {
+    if (bus == null || id == null) return null;
+    for (DataBus.Vehicle v : bus.vehicles) if (v.id.equals(id)) return v;
+    return null;
+  }
+
+  /** Straight-line metres from our stop, by the data's position (not where it's drawn). */
+  float metresFromStop(double lat, double lon) {
+    float px = dist(camera.mapX(lat, lon), camera.mapY(lat, lon),
+      camera.mapX(DataBus.STOP_LAT, DataBus.STOP_LON), camera.mapY(DataBus.STOP_LAT, DataBus.STOP_LON));
+    return px * mapFrame.getFloat("metresAcross") / mapFrame.getFloat("sizePx");
   }
 
   boolean hasDeparture(DataBus bus, String vehicleId) {
@@ -489,16 +517,14 @@ class ScreenBus extends CoreScreen {
     if (outro) planOutroFades();
     boolean oursShown = oursOut < 0 || tl.t() < oursOut;   // the outro fades ours last
 
-    // A big label is docked on our stop while its bus is there, or when it has no live
-    // bus. The first docked one carries our stop's box.
+    // A big label is docked (carries our stop's box) while its bus stands at our stop
+    // (atOurStop()). It still points at the bus itself, never at the stop.
     float stopX = camera.mapX(DataBus.STOP_LAT, DataBus.STOP_LON);
     float stopY = camera.mapY(DataBus.STOP_LAT, DataBus.STOP_LON);
-    float dockPx = DOCK_RADIUS * mapFrame.getFloat("sizePx") / mapFrame.getFloat("metresAcross");
     boolean[] docked = new boolean[busLabels.length];
     int boxOn = -1;   // which big label carries the stop box
     for (int i = 0; i < departures.size(); i++) {
-      Glide g = busOf(departures.get(i));
-      docked[i] = g == null || dist(g.x(), g.y(), stopX, stopY) <= dockPx;
+      docked[i] = atOurStop(vehicleOf(store.bus(), departures.get(i).vehicleId));
       if (docked[i] && boxOn < 0) boxOn = i;
     }
 
@@ -545,7 +571,11 @@ class ScreenBus extends CoreScreen {
       }
       DataBus.Departure d = departures.get(i);
       Glide g = busOf(d);
-      float x = camera.screenX(docked[i] ? stopX : g.x()), y = camera.screenY(docked[i] ? stopY : g.y());
+      if (g == null) {   // data newer than the glides: none this frame
+        b.update(false, b.pointX, b.pointY);
+        continue;
+      }
+      float x = camera.screenX(g.x()), y = camera.screenY(g.y());
       PVector p = towardEdge(x, y);
       b.arrow = onScreen(x, y) ? null : new PVector(x - width / 2, y - height / 2).normalize();
       b.text = minutesText(d);
@@ -654,10 +684,11 @@ class ScreenBus extends CoreScreen {
     l.top = constrain(l.top, LABEL_MARGIN + l.above, height - LABEL_MARGIN - LABEL_STUB - l.h);
   }
 
-  /** "6 MIN", or "NOW" under a minute. */
+  /** "6 MIN"; "NOW" only while its bus stands at our stop (atOurStop()), else "0 MIN" under a minute. */
   String minutesText(DataBus.Departure d) {
+    if (atOurStop(vehicleOf(store.bus(), d.vehicleId))) return "NOW";
     long minutes = java.time.Duration.between(CoreClock.now(), d.time).toMinutes();
-    return minutes < 1 ? "NOW" : minutes + " MIN";
+    return max(0, minutes) + " MIN";
   }
 
   /** Our stop: yellow box, black text, "⟟ B3" on one row; at (left, top), on its own or docked. */
@@ -681,7 +712,7 @@ class ScreenBus extends CoreScreen {
     text(l.text, l.left + LABEL_PAD, l.top + LABEL_BASELINE);
   }
 
-  /** Two rows: "⇄  8" black on yellow, then the minutes (l.text) yellow on black, white when "NOW". */
+  /** Two rows: "⇄  8" black on yellow, then the minutes (l.text) yellow on black, white when "NOW" (at our stop). */
   void drawBusBox(Label l) {
     float a = l.alpha * 255;
     fill(BACKGROUND, a);
@@ -695,7 +726,7 @@ class ScreenBus extends CoreScreen {
     text("⇄", l.left + LABEL_PAD, l.top + BUS_ROW_PAD + LABEL_BASELINE);
     textAlign(RIGHT, BASELINE);
     text(l.line, l.left + l.w - LABEL_PAD, l.top + BUS_ROW_PAD + LABEL_BASELINE);
-    fill(l.text.equals("NOW") ? WHITE : MAP_YELLOW, a);   // white only under a minute
+    fill(l.text.equals("NOW") ? WHITE : MAP_YELLOW, a);   // white only while it stands at our stop
     textAlign(LEFT, BASELINE);
     text(l.text, l.left + LABEL_PAD, l.top + row + LABEL_BASELINE);
   }

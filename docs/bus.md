@@ -41,8 +41,21 @@ Tuning knobs:
   late bus still boarding; seen 2026-12-10), and the next departure, or the two at the
   stop. Never more than two. Once a bus moves, waiting at the lights too, it's out:
   Föli drops a departure the moment its bus starts moving. Our stop's box docks on the
-  first big label at the stop. Not by distance: C3, the other direction's stop, is 38 m
-  away, and a bus standing there showed as "NOW" (2026-12-11). The camera fits the stop and every big label's live bus.
+  first big label at the stop. The camera fits the stop and every big label's live bus.
+- **Only real positions (owner's rule, 2026-12-11):** a bus is never drawn, and never
+  said to be at the stop, anywhere Föli doesn't put it.
+  - "At our stop" (`atOurStop()`) needs both: Föli says it stands at stop 1913
+    (`vehicleatstop` in the stop feed, `next_stoppointref` in the all-vehicles feed) and
+    its position is within `DOCK_RADIUS`. Distance alone failed: C3, the other
+    direction's stop, is 38 m away, and a bus there showed as "NOW" (2026-12-11).
+  - "NOW" only for a bus at our stop; under a minute otherwise it's "0 MIN".
+  - A bus at our stop doesn't glide: it's drawn at its reported spot. Elsewhere buses
+    glide (up to one update behind the data).
+  - A docked label points at its bus, not at the stop.
+  - Positions older than `POSITION_MAX_AGE` (`DataBusFoli`) are dropped: Föli keeps a
+    frozen one "valid" for 10 minutes. Interim, design to come (PLAN.md §5).
+  - Departures without a live bus get no big label (they used to be drawn on the stop,
+    which looked like a bus standing there). Interim, design to come (PLAN.md §5).
 - Föli down (Figma "Frame 65", 2026-12-10): once the bus source has had no data for
   `DOWN_AFTER` seconds (one failed fetch doesn't count), the camera stays fully zoomed
   out, no labels show, and a black box near the top says "⚠ ERROR, NO DATA ⚠" and the
