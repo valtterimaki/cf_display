@@ -68,7 +68,7 @@ public class DataStore {
 
   /**
    * True while the bus screen shows or is coming soon (CoreTriggers decides): only then
-   * does DataBusFoli fetch the other buses (a 1 MB feed).
+   * does DataBusFoli fetch anything (the stop feed and the 1.7 MB all-vehicles feed).
    */
   private volatile boolean otherBusesWanted = false;
 

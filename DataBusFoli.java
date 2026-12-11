@@ -23,13 +23,13 @@ import processing.data.JSONObject;
  * Line 8 from Föli's live stop feed (SIRI stop monitoring, https://data.foli.fi/siri/sm/1913),
  * plus every other bus near the stop from the all-vehicles feed (https://data.foli.fi/siri/vm).
  *
- * The stop feed (about 5 KB, every fetch) has every coming departure from the stop, and
- * for the monitored ones the live position of the bus that will drive it, even if it's
- * still on its way the other direction. The all-vehicles feed is about 1 MB of JSON
- * (176 KB gzipped), so it's fetched only while the bus screen shows or is coming
- * (DataStore.otherBusesWanted()), and then every ALL_EVERY-th time (15 s): Föli updates
- * positions about every 15 s anyway (measured 2026-12-08). Both feeds use the same
- * vehicle ids.
+ * Nothing is fetched unless the bus screen shows or is coming (DataStore.otherBusesWanted()).
+ * Then the stop feed (about 18 KB, every fetch) has every coming departure from the stop,
+ * and for the monitored ones the live position of the bus that will drive it, even if
+ * it's still on its way the other direction. The all-vehicles feed is about 1.7 MB of
+ * JSON (about 300 KB gzipped, measured 2026-12-11), fetched every ALL_EVERY-th time
+ * (15 s): Föli updates positions about every 15 s anyway (measured 2026-12-08). Both
+ * feeds use the same vehicle ids.
  *
  * Neither feed has headings, so they're worked out from how each bus moved since the
  * last answer.
@@ -62,37 +62,42 @@ public class DataBusFoli extends DataSource {
   }
 
   protected void fetch() throws Exception {
-    // The other buses: only while the bus screen wants them (store.otherBusesWanted()),
-    // then every ALL_EVERY-th fetch, starting right away. Their feed failing mustn't stop
-    // line 8: keep the last ones and try again on the next fetch, but drop them once too
-    // old (frozen buses would look like they're standing still).
+    // Nothing at all unless the bus screen shows or is coming (store.otherBusesWanted()):
+    // the stop feed alone was 17 KB every 5 s around the clock, about 300 MB a day
+    // (measured 2026-12-11). The old data is cleared, so the screen never starts from
+    // stale positions; it waits for fresh data anyway (ScreenBus.dataReady()).
     if (!store.otherBusesWanted()) {
       nearby = new ArrayList<>();
       lineBlocks = new HashMap<>();
       nextStops = new HashMap<>();
       nearbyMillis = 0;
       fetches = 0;
-    } else {
-      if (fetches % ALL_EVERY == 0) {
-        try {
-          Map<String, String> blocks = new HashMap<>(), stops = new HashMap<>();
-          nearby = fetchNearby(blocks, stops);
-          lineBlocks = blocks;
-          nextStops = stops;
-          nearbyMillis = System.currentTimeMillis();
-        } catch (Exception e) {
-          System.out.println("[data] bus all-vehicles fetch failed: " + e.getMessage());
-          fetches--;   // try again next time
-          if (System.currentTimeMillis() - nearbyMillis > NEARBY_MAX_AGE * 1000) {
-            nearby = new ArrayList<>();
-            lineBlocks = new HashMap<>();
-            nextStops = new HashMap<>();
-            nearbyMillis = 0;
-          }
+      lastSeen.clear();
+      store.setBus(null);
+      return;
+    }
+    // The other buses: every ALL_EVERY-th fetch, starting right away. Their feed failing
+    // mustn't stop line 8: keep the last ones and try again on the next fetch, but drop
+    // them once too old (frozen buses would look like they're standing still).
+    if (fetches % ALL_EVERY == 0) {
+      try {
+        Map<String, String> blocks = new HashMap<>(), stops = new HashMap<>();
+        nearby = fetchNearby(blocks, stops);
+        lineBlocks = blocks;
+        nextStops = stops;
+        nearbyMillis = System.currentTimeMillis();
+      } catch (Exception e) {
+        System.out.println("[data] bus all-vehicles fetch failed: " + e.getMessage());
+        fetches--;   // try again next time
+        if (System.currentTimeMillis() - nearbyMillis > NEARBY_MAX_AGE * 1000) {
+          nearby = new ArrayList<>();
+          lineBlocks = new HashMap<>();
+          nextStops = new HashMap<>();
+          nearbyMillis = 0;
         }
       }
-      fetches++;
     }
+    fetches++;
     JSONObject answer = get(URL);
 
     List<DataBus.Departure> departures = new ArrayList<>();

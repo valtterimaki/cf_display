@@ -237,15 +237,18 @@ the real geometry, not a road map.
    heading 330°, so they're outside the map part of the time.
 7. `DataBusFoli`: departures from stop 1913 and live line 8 positions (`sources.bus`).
    Measure how often positions change. 🔶 Built (2026-12-08), `"sources": {"bus": "foli"}`:
-   - Only the stop feed, `https://data.foli.fi/siri/sm/1913` (JSON, about 5 KB): each
+   - Nothing is fetched unless the bus screen shows, comes later in the visit, or is
+     being browsed to (`DataStore.otherBusesWanted()`, set by `CoreTriggers`); then the
+     bus data is cleared. The stop feed ran every 5 s around the clock before: 18 KB,
+     not gzipped, about 300 MB a day (measured 2026-12-11).
+   - The stop feed, `https://data.foli.fi/siri/sm/1913` (JSON, about 18 KB): each
      coming departure (`expecteddeparturetime`, epoch seconds), and for monitored ones
      the live lat/lon and `vehicleref` of the bus that will drive it, even while it's
      still driving the other way before turning. Unmonitored departures leave those
      keys out. Fetched every 5 s.
-   - The all-vehicles feed `/siri/vm` (1 MB of JSON per call, 176 KB gzipped, sent
-     gzipped even unasked) only every `ALL_EVERY`-th fetch, for the other buses near the
-     stop, and only while the bus screen shows, comes later in the visit, or is being
-     browsed to (`DataStore.otherBusesWanted()`, set by `CoreTriggers`). If it fails, line 8 carries on: the last other buses are kept and it's tried
+   - The all-vehicles feed `/siri/vm` (1–1.7 MB of JSON per call, 176–300 KB gzipped,
+     sent gzipped even unasked) only every `ALL_EVERY`-th fetch, for the other buses
+     near the stop. If it fails, line 8 carries on: the last other buses are kept and it's tried
      again next fetch, until they're older than `NEARBY_MAX_AGE` (then dropped).
    - The stop feed sometimes keeps a stale departure with the wrong bus on it (seen
      2026-12-10: "in 3 min" with a bus 1.6 km north driving away, its real departure

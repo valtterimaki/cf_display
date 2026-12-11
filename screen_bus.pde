@@ -231,6 +231,7 @@ class ScreenBus extends CoreScreen {
   void drawMain() {
     if (readyAt < 0 && (dataReady() || tl.t() >= READY_TIMEOUT)) {
       readyAt = tl.t();
+      println("[bus] data " + (dataReady() ? "ready" : "not ready, going on") + " " + nf(readyAt, 0, 1) + " s into MAIN");
       int groups = (othersMade + OTHERS_GROUP - 1) / OTHERS_GROUP;
       zoomStart = readyAt + OTHERS_WAIT + max(0, groups - 1) * OTHERS_STAGGER + OTHERS_FADE + ZOOM_WAIT;
     }
