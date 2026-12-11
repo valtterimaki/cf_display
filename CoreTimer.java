@@ -101,16 +101,17 @@ public class CoreTimer {
   }
 
   // --- knob steps: 1 min up to 60 min, 5 min above. A running timer's leftover
-  // seconds are dropped: each step lands on a whole step. ---
+  // seconds: the step moves at least a full step, then lands on a whole step
+  // (24:37 up -> 26:00, down -> 23:00), so a turn never just clears the seconds. ---
 
   static float stepUp(float value) {
     float step = value < 3600 ? 60 : 300;
-    return Math.min(MAX, ((float) Math.floor(value / step) + 1) * step);
+    return Math.min(MAX, (float) Math.ceil((value + step) / step) * step);
   }
 
   static float stepDown(float value) {
     float step = value <= 3600 ? 60 : 300;
-    return Math.max(0, ((float) Math.ceil(value / step) - 1) * step);
+    return Math.max(0, (float) Math.floor((value - step) / step) * step);
   }
 
   private void run(float now, float secondFraction) {

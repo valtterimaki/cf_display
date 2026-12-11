@@ -1,6 +1,6 @@
 // Set timer (Figma "timer"): opened with the timer button. The knob sets the time; the
 // timer starts 3 s after the last turn (CoreTimer). The timer button closes the screen,
-// and so does 15 s without input; both cut straight to home, without the transition.
+// and so does 8 s without input; both cut straight to home, without the transition.
 //
 // The outer arc shows the minutes on a clock's minute scale, from 12 o'clock clockwise.
 // It follows the time to the second: whole knob steps while setting, every second while
@@ -11,7 +11,7 @@
 
 class ScreenSetTimer extends CoreScreen {
 
-  final float TIMEOUT = 15;   // seconds since the last input
+  final float TIMEOUT = 8;   // seconds since the last input
 
   final float MINUTE_RADIUS = 312;   // outer edges of the arcs
   final float HOUR_RADIUS = 284;

@@ -3,7 +3,8 @@
 void flowSelfCheck() {
   // Knob steps: 1 min up to 60 min, 5 min above, max 10 h; always to a whole step
   selfCheck(CoreTimer.stepUp(0) == 60 && CoreTimer.stepUp(60) == 120, "timer steps by 1 min");
-  selfCheck(CoreTimer.stepUp(95) == 120 && CoreTimer.stepDown(95) == 60, "timer drops leftover seconds");
+  selfCheck(CoreTimer.stepUp(1477) == 1560 && CoreTimer.stepDown(1477) == 1380, "timer leftover seconds: at least a full step");
+  selfCheck(CoreTimer.stepUp(3630) == 4200 && CoreTimer.stepDown(37) == 0, "timer leftover seconds above 60 min and near 0");
   selfCheck(CoreTimer.stepUp(3600) == 3900 && CoreTimer.stepDown(3900) == 3600, "timer steps above 60 min");
   selfCheck(CoreTimer.stepDown(3600) == 3540 && CoreTimer.stepDown(60) == 0, "timer steps down");
   selfCheck(CoreTimer.stepDown(3) == 0 && CoreTimer.stepUp(CoreTimer.MAX) == CoreTimer.MAX, "timer limits");
