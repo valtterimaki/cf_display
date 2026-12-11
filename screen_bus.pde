@@ -86,7 +86,6 @@ class ScreenBus extends CoreScreen {
   final float OTHERS_FADE = 0.1;           // seconds each group takes to fade in
   final float DOCK_RADIUS = 40;            // metres: a bus this near the stop is at the stop
   final float DOCK_GAP = 6;                // px between the docked stop box and the bus box
-  final float AT_STOP_RADIUS = 40;         // metres: a bus Föli flags at a stop this near ours is at ours
 
   // Föli down (Figma "Frame 65"): no bus data for DOWN_AFTER seconds. The camera stays
   // fully zoomed out, no labels, and a black box with two red rows, centred near the top:
@@ -349,22 +348,14 @@ class ScreenBus extends CoreScreen {
     return null;
   }
 
-  /** A line 8 to Runosmäki that Föli flags as standing at a stop near ours. */
+  /** A line 8 to Runosmäki that Föli says is standing at our stop. */
   boolean atOurStop(DataBus.Vehicle v) {
-    return v.atStop && v.line.equals(OUR_LINE) && v.destination.equals(OUR_DESTINATION)
-      && metresFromStop(v.lat, v.lon) <= AT_STOP_RADIUS;
+    return v.atStop && v.line.equals(OUR_LINE) && v.destination.equals(OUR_DESTINATION);
   }
 
   boolean hasDeparture(DataBus bus, String vehicleId) {
     for (DataBus.Departure d : bus.departures) if (vehicleId.equals(d.vehicleId)) return true;
     return false;
-  }
-
-  /** Straight-line metres from our stop, by the data's position (not where it's drawn). */
-  float metresFromStop(double lat, double lon) {
-    float px = dist(camera.mapX(lat, lon), camera.mapY(lat, lon),
-      camera.mapX(DataBus.STOP_LAT, DataBus.STOP_LON), camera.mapY(DataBus.STOP_LAT, DataBus.STOP_LON));
-    return px * mapFrame.getFloat("metresAcross") / mapFrame.getFloat("sizePx");
   }
 
   /** The glide of the bus driving a departure, or null if it has no live bus. */

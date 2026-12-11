@@ -36,12 +36,13 @@ Tuning knobs:
 - To look at it: press 4 (bus is the 4th in the rotation), or for a capture set
   `scheduler.setHome("bus")` temporarily (the `look` skill).
 - Big labels (`pickDepartures()`, once a frame): one for the next departure; while a
-  line 8 to Runosmäki stands at our stop (Föli's `vehicleatstop`, within
-  `AT_STOP_RADIUS`) two: that bus, as "NOW" even after Föli dropped its departure (a
+  line 8 to Runosmäki stands at our stop (Föli's `vehicleatstop`, and the all-vehicles
+  feed's `next_stoppointref` is B3) two: that bus, as "NOW" even after Föli dropped its departure (a
   late bus still boarding; seen 2026-12-10), and the next departure, or the two at the
   stop. Never more than two. Once a bus moves, waiting at the lights too, it's out:
   Föli drops a departure the moment its bus starts moving. Our stop's box docks on the
-  first big label at the stop. The camera fits the stop and every big label's live bus.
+  first big label at the stop. Not by distance: C3, the other direction's stop, is 38 m
+  away, and a bus standing there showed as "NOW" (2026-12-11). The camera fits the stop and every big label's live bus.
 - Föli down (Figma "Frame 65", 2026-12-10): once the bus source has had no data for
   `DOWN_AFTER` seconds (one failed fetch doesn't count), the camera stays fully zoomed
   out, no labels show, and a black box near the top says "⚠ ERROR, NO DATA ⚠" and the

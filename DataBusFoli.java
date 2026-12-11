@@ -36,7 +36,8 @@ import processing.data.JSONObject;
  */
 public class DataBusFoli extends DataSource {
 
-  private static final String URL = "https://data.foli.fi/siri/sm/1913";   // Kauppatori B3
+  private static final String STOP_ID = "1913";   // Kauppatori B3
+  private static final String URL = "https://data.foli.fi/siri/sm/" + STOP_ID;
   private static final String URL_ALL = "https://data.foli.fi/siri/vm";
   private static final int ALL_EVERY = 3;            // fetches: 3 × 5 s = 15 s
   private static final double NEAR_METRES = 2000;    // other buses this near the stop are kept
@@ -50,6 +51,7 @@ public class DataBusFoli extends DataSource {
   private final Map<String, DataBus.Vehicle> lastSeen = new HashMap<>();   // by vehicle id
   private List<DataBus.Vehicle> nearby = new ArrayList<>();   // from the last all-vehicles fetch
   private Map<String, String> lineBlocks = new HashMap<>();   // line 8 vehicle id -> its blockref, same fetch
+  private Map<String, String> nextStops = new HashMap<>();    // vehicle id -> the stop it's at or heading to, same fetch
   private long nearbyMillis = 0;                              // when `nearby` was fetched
   private int fetches = 0;
 
@@ -66,13 +68,15 @@ public class DataBusFoli extends DataSource {
     if (!store.otherBusesWanted()) {
       nearby = new ArrayList<>();
       lineBlocks = new HashMap<>();
+      nextStops = new HashMap<>();
       fetches = 0;
     } else {
       if (fetches % ALL_EVERY == 0) {
         try {
-          Map<String, String> blocks = new HashMap<>();
-          nearby = fetchNearby(blocks);
+          Map<String, String> blocks = new HashMap<>(), stops = new HashMap<>();
+          nearby = fetchNearby(blocks, stops);
           lineBlocks = blocks;
+          nextStops = stops;
           nearbyMillis = System.currentTimeMillis();
         } catch (Exception e) {
           System.out.println("[data] bus all-vehicles fetch failed: " + e.getMessage());
@@ -80,6 +84,7 @@ public class DataBusFoli extends DataSource {
           if (System.currentTimeMillis() - nearbyMillis > NEARBY_MAX_AGE * 1000) {
             nearby = new ArrayList<>();
             lineBlocks = new HashMap<>();
+            nextStops = new HashMap<>();
           }
         }
       }
@@ -113,7 +118,11 @@ public class DataBusFoli extends DataSource {
       // the trip it will drive past us, which may come only after a turn the other way.
       String destination = r.getString("destinationdisplay", "");
       for (DataBus.Vehicle n : nearby) if (n.id.equals(id)) destination = n.destination;
-      vehicles.add(new DataBus.Vehicle(id, LINE, destination, lat, lon, newHeading(lastSeen.get(id), lat, lon), r.getBoolean("vehicleatstop", false)));
+      // Standing at a stop (stop feed, fresh) and that stop is ours (all-vehicles feed): by
+      // distance alone a bus at C3, the other direction's stop 38 m away, passed as ours
+      // (seen 2026-12-11: "NOW" with no bus at B3). No all-vehicles feed: never at ours.
+      boolean atOurs = r.getBoolean("vehicleatstop", false) && STOP_ID.equals(nextStops.get(id));
+      vehicles.add(new DataBus.Vehicle(id, LINE, destination, lat, lon, newHeading(lastSeen.get(id), lat, lon), atOurs));
     }
     departures.sort(Comparator.comparing(d -> d.time));
 
@@ -129,20 +138,27 @@ public class DataBusFoli extends DataSource {
     store.setBus(new DataBus(departures, vehicles));
   }
 
-  /** Every bus with a position within NEAR_METRES of the stop, any line. Fills `blocks` with every line 8 bus's blockref. */
-  private List<DataBus.Vehicle> fetchNearby(Map<String, String> blocks) throws Exception {
+  /**
+   * Every bus with a position within NEAR_METRES of the stop, any line. Fills `blocks` with
+   * every line 8 bus's blockref, and `stops` with each bus's next stop (the one it stands
+   * at while vehicleatstop).
+   */
+  private List<DataBus.Vehicle> fetchNearby(Map<String, String> blocks, Map<String, String> stops) throws Exception {
     JSONObject all = get(URL_ALL).getJSONObject("result").getJSONObject("vehicles");
     List<DataBus.Vehicle> found = new ArrayList<>();
     for (Object key : all.keys()) {
       JSONObject v = all.getJSONObject((String) key);
       if (v.getString("lineref", "").equals(LINE) && v.hasKey("blockref")) blocks.put(v.getString("vehicleref", (String) key), v.getString("blockref"));
+      String nextStop = v.getString("next_stoppointref", "");
+      stops.put(v.getString("vehicleref", (String) key), nextStop);
       if (!v.hasKey("latitude")) continue;
       double lat = v.getDouble("latitude"), lon = v.getDouble("longitude");
       double north = (lat - DataBus.STOP_LAT) * 111319.5;
       double east = (lon - DataBus.STOP_LON) * 111319.5 * Math.cos(Math.toRadians(lat));
       if (Math.hypot(north, east) > NEAR_METRES) continue;
       String line = v.getString("publishedlinename", v.getString("lineref", "?"));
-      found.add(new DataBus.Vehicle(v.getString("vehicleref", (String) key), line, v.getString("destinationname", ""), lat, lon, Float.NaN, v.getBoolean("vehicleatstop", false)));
+      found.add(new DataBus.Vehicle(v.getString("vehicleref", (String) key), line, v.getString("destinationname", ""), lat, lon, Float.NaN,
+        v.getBoolean("vehicleatstop", false) && nextStop.equals(STOP_ID)));
     }
     return found;
   }

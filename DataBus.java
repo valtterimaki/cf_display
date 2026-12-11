@@ -33,7 +33,7 @@ public class DataBus {
     public final String destination; // "Runosmäki", "" if not known
     public final double lat, lon;
     public final float heading;      // degrees: 0 = north, 90 = east; NaN = not known yet
-    public final boolean atStop;     // standing at a stop (Föli's flag; any stop)
+    public final boolean atStop;     // standing at our stop (by Föli's stop id, not distance)
 
     public Vehicle(String id, String line, String destination, double lat, double lon, float heading, boolean atStop) {
       this.atStop = atStop;
