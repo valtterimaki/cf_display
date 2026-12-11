@@ -3,12 +3,17 @@
 The bus timetables screen (`"bus"` in the rotation, from 14:00): a map around the stop,
 live line 8 buses on it, and the next departures. Work in progress, see the steps below.
 
-## Current state (2026-12-10)
+## Current state (2026-12-11)
 
 On screen: blinds intro, the Figma-styled map with its frame and scale, live buses
 gliding with labels (our stop, the next line 8 departure, every other bus), the camera
 fitting the stop and the next bus, an edge arrow when that bus is off screen, and the
 outro (the intro backwards), and the Föli-down error box. Not yet: the Pi measurement.
+
+Since 2026-12-11: buses only where Föli puts them ("Only real positions" below), MAIN
+waits for fresh data with a stand-in loader ("Waiting for data"), and nothing is
+fetched unless the bus screen is near (step 7). Designs to come: loader, departure
+without a live bus, frozen positions (PLAN.md §5).
 
 Files:
 
@@ -288,3 +293,9 @@ Open:
 - Squash amount for the tilted view (0.71, tune by eye).
 - Frame rate on the Pi (the map is 3400 paths, 1.2 MB; first draw ~1 s on the Mac,
   done at startup).
+- Less data, if it ever matters (reviewed 2026-12-11, not done): turn the all-vehicles
+  feed on only when the bus screen is next, not for the whole visit (about half; the
+  loader shows a bit more often). Or swap it for Föli's GTFS-RT feed
+  (`https://data.foli.fi/gtfs-rt`, about 30 KB instead of 300 KB, same positions and
+  age, trip id with the block, next `stop_id`, no at-stop flag): needs a protobuf
+  decoder and the GTFS route table (route id 16 = line 8).

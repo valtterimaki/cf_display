@@ -145,6 +145,8 @@ CoreScheduler ──▶ current screen: INTRO → MAIN → OUTRO → DONE ──
   Name methods differently from the Processing functions the class calls.
 - P2D gotchas: an `arc()` with zero size or zero sweep prints a tessellation error — skip it.
   A stroked rounded `rect()` gets a spike where the outline closes unless `strokeJoin(ROUND)`.
+- Processing's `max()`/`min()` have no `long` version: a `long` comes back a float and
+  prints as "5.0". Use `Math.max`/`Math.min` for `long`s.
 - Docs name tuning knobs and say where they live, never their current values: the code
   is the source of truth and values get tweaked constantly. Numbers belong in docs only
   as reasons ("below about X the map no longer fills the screen") or dated history.
