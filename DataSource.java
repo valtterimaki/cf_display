@@ -47,6 +47,11 @@ public abstract class DataSource {
     executor.scheduleWithFixedDelay(this::runFetch, 0, intervalMillis, TimeUnit.MILLISECONDS);
   }
 
+  /** Fetch once more as soon as possible (after a fetch already running), besides the schedule. */
+  public void fetchNow() {
+    if (executor != null) executor.execute(this::runFetch);
+  }
+
   // --- info for the debug view ---
 
   public String name() {

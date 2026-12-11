@@ -335,6 +335,8 @@ them when done. Details can live in a topic doc, linked from here.
   ([docs/bus.md](docs/bus.md)).
 - **Bus: departure without a live bus** (Föli not tracking it, frozen position, or the
   wrong bus) needs a design. For now it gets no big label ([docs/bus.md](docs/bus.md)).
+- **Bus: loader** while the screen waits for fresh data before labels and zoom (up to
+  `READY_TIMEOUT`) needs a design. For now a stand-in: random braille dots in a box ([docs/bus.md](docs/bus.md)).
 - **Bus: frozen positions** (no report for `POSITION_MAX_AGE`) need a design. For now
   the bus is hidden ([docs/bus.md](docs/bus.md)).
 - **Calendar fetch failure warning** needs a design ([docs/calendar.md](docs/calendar.md)).

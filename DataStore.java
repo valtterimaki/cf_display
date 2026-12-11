@@ -76,8 +76,11 @@ public class DataStore {
     return otherBusesWanted;
   }
 
+  /** Turning it on fetches right away, not at the next tick: the bus screen waits for it. */
   public void setOtherBusesWanted(boolean wanted) {
+    boolean turnedOn = wanted && !otherBusesWanted;
     this.otherBusesWanted = wanted;
+    if (turnedOn) for (DataSource s : sources) if (s.name().equals("bus")) s.fetchNow();
   }
 
   // --- design preview (DataPreview) ---

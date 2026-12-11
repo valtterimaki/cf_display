@@ -53,7 +53,7 @@ public class DataBusFoli extends DataSource {
   private List<DataBus.Vehicle> nearby = new ArrayList<>();   // from the last all-vehicles fetch
   private Map<String, String> lineBlocks = new HashMap<>();   // line 8 vehicle id -> its blockref, same fetch
   private Map<String, String> nextStops = new HashMap<>();    // vehicle id -> the stop it's at or heading to, same fetch
-  private long nearbyMillis = 0;                              // when `nearby` was fetched
+  private long nearbyMillis = 0;                              // when `nearby` was fetched, 0 = none
   private int fetches = 0;
 
   public DataBusFoli(DataStore store) {
@@ -70,6 +70,7 @@ public class DataBusFoli extends DataSource {
       nearby = new ArrayList<>();
       lineBlocks = new HashMap<>();
       nextStops = new HashMap<>();
+      nearbyMillis = 0;
       fetches = 0;
     } else {
       if (fetches % ALL_EVERY == 0) {
@@ -86,6 +87,7 @@ public class DataBusFoli extends DataSource {
             nearby = new ArrayList<>();
             lineBlocks = new HashMap<>();
             nextStops = new HashMap<>();
+            nearbyMillis = 0;
           }
         }
       }
@@ -137,7 +139,7 @@ public class DataBusFoli extends DataSource {
 
     lastSeen.clear();
     for (DataBus.Vehicle v : vehicles) lastSeen.put(v.id, v);
-    store.setBus(new DataBus(departures, vehicles));
+    store.setBus(new DataBus(departures, vehicles, nearbyMillis));
   }
 
   /**

@@ -48,9 +48,11 @@ public class DataBus {
 
   public final List<Departure> departures;   // sorted by time
   public final List<Vehicle> vehicles;       // line 8's (any distance) and others near the stop
+  public final long othersMillis;            // when the other buses in this were fetched (epoch ms), 0 = none
 
-  public DataBus(List<Departure> departures, List<Vehicle> vehicles) {
+  public DataBus(List<Departure> departures, List<Vehicle> vehicles, long othersMillis) {
     this.departures = List.copyOf(departures);
     this.vehicles = List.copyOf(vehicles);
+    this.othersMillis = othersMillis;
   }
 }

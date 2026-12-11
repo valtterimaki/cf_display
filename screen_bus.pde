@@ -14,7 +14,17 @@
 
 class ScreenBus extends CoreScreen {
 
-  final float MAIN_LENGTH = 15;
+  final float MAIN_LENGTH = 15;           // seconds, counted from when the data is ready
+  // Before labels and zoom, MAIN waits on the bare map for data with the other buses
+  // (DataBus.othersMillis) at most READY_MAX_AGE old: the visit is planned only as home
+  // ends, so that feed often arrives seconds into the screen, and everything jumped.
+  // Gives up after READY_TIMEOUT and goes on with what it has. A loader: PLAN.md §5.
+  final float READY_MAX_AGE = 20;         // seconds (that feed comes every 15 s)
+  final float READY_TIMEOUT = 12;         // seconds into MAIN
+  // Stand-in loader while waiting (design to come): a black box with a row of random
+  // braille dots, changed every LOADER_INTERVAL, where the error box goes
+  final int LOADER_CELLS = 6;
+  final float LOADER_INTERVAL = 0.08;     // seconds
   // After the blinds: wait, the other buses' labels in groups, wait, then the zoom
   final float OTHERS_WAIT = 0.1;           // seconds after the blinds before the first group
   final int OTHERS_GROUP = 3;              // buses per group, picked at random
@@ -163,7 +173,8 @@ class ScreenBus extends CoreScreen {
   float fitZoom = 0;           // the fit before MIN_ZOOM/MAX_ZOOM
 
   int othersMade = 0;          // other-bus labels made so far: sets each new one's group
-  float zoomStart = -1;        // seconds into MAIN, fixed on its first frame
+  float readyAt = -1;          // seconds into MAIN when the data was ready, -1 = waiting
+  float zoomStart = -1;        // seconds into MAIN, fixed once ready
 
   // Outro state, seconds into OUTRO
   boolean outro = false;
@@ -174,6 +185,9 @@ class ScreenBus extends CoreScreen {
 
   boolean down = false;        // Föli down this frame, see busDown()
   float errorAlpha = 0;        // the error box: 0 = hidden, 1 = shown
+  float loaderAlpha = 0;       // the loader: 0 = hidden, 1 = shown
+  String loaderText = "";
+  float loaderNext = 0;        // now() when its dots change next
 
   Label stopLabel = new Label();
   Label[] busLabels = {new Label(), new Label()};   // the big labels, see pickDepartures()
@@ -215,9 +229,10 @@ class ScreenBus extends CoreScreen {
   }
 
   void drawMain() {
-    if (zoomStart < 0) {
+    if (readyAt < 0 && (dataReady() || tl.t() >= READY_TIMEOUT)) {
+      readyAt = tl.t();
       int groups = (othersMade + OTHERS_GROUP - 1) / OTHERS_GROUP;
-      zoomStart = OTHERS_WAIT + max(0, groups - 1) * OTHERS_STAGGER + OTHERS_FADE + ZOOM_WAIT;
+      zoomStart = readyAt + OTHERS_WAIT + max(0, groups - 1) * OTHERS_STAGGER + OTHERS_FADE + ZOOM_WAIT;
     }
     updateGlides();
     down = busDown();
@@ -227,7 +242,7 @@ class ScreenBus extends CoreScreen {
     drawMap();
     drawLabels(true);
     drawOverlay();
-    if (tl.t() >= MAIN_LENGTH) nextPhase();
+    if (readyAt >= 0 && tl.t() >= readyAt + MAIN_LENGTH) nextPhase();
   }
 
   void drawOutro() {
@@ -270,8 +285,8 @@ class ScreenBus extends CoreScreen {
 
   /** An other bus's label: fading in by group after the blinds, out by group in the outro. */
   float othersFade(Label l, boolean blindsDone) {
-    if (!blindsDone) return 0;
-    if (!outro) return tl.progress(OTHERS_WAIT + l.group * OTHERS_STAGGER, OTHERS_FADE);
+    if (!blindsDone || readyAt < 0) return 0;
+    if (!outro) return tl.progress(readyAt + OTHERS_WAIT + l.group * OTHERS_STAGGER, OTHERS_FADE);
     if (!othersOut) return 1;
     if (l.outGroup < 0) return 0;
     return 1 - tl.progress(OUT_ZOOM_DURATION + OUT_OTHERS_WAIT + l.outGroup * OUT_OTHERS_STAGGER, OUT_OTHERS_FADE);
@@ -344,6 +359,14 @@ class ScreenBus extends CoreScreen {
     }
     int keep = anyAtStop ? busLabels.length : 1;
     while (departures.size() > keep) departures.remove(departures.size() - 1);
+  }
+
+  /** Fresh data with the other buses in, or Föli down (nothing to wait for). */
+  boolean dataReady() {
+    if (down) return true;
+    DataBus bus = store.bus();
+    return bus != null && bus.othersMillis > 0
+      && System.currentTimeMillis() - bus.othersMillis <= READY_MAX_AGE * 1000;
   }
 
   /** The bus source: true once it has had no data for DOWN_AFTER seconds, or never had any after an error. */
@@ -533,7 +556,8 @@ class ScreenBus extends CoreScreen {
     stopLabel.text = STOP_ICON + " " + STOP_LABEL;
     stopLabel.w = textWidth(stopLabel.text) + 2 * LABEL_PAD;
     stopLabel.h = LABEL_ROW;
-    stopLabel.update(onScreen(sx, sy) && boxOn < 0 && oursShown && !down, sx, sy);
+    boolean ready = blindsDone && readyAt >= 0;   // no labels before the data is in
+    stopLabel.update(ready && onScreen(sx, sy) && boxOn < 0 && oursShown && !down, sx, sy);
 
     // Every other bus on screen: its line number. After the blinds they fade in by group;
     // shuffled, so each label made gets a random group.
@@ -587,7 +611,7 @@ class ScreenBus extends CoreScreen {
       String target = (docked[i] ? "stop" : d.vehicleId) + (b.arrow != null ? " arrow" : "");
       if (!target.equals(b.target)) b.slide = true;
       b.target = target;
-      b.update(oursShown, p.x, p.y);
+      b.update(ready && oursShown, p.x, p.y);
     }
 
     ArrayList<Label> all = new ArrayList<Label>();
@@ -614,7 +638,28 @@ class ScreenBus extends CoreScreen {
 
     errorAlpha = constrain(errorAlpha + (down && blindsDone && oursShown ? 1 : -1) / (LABEL_FADE * FRAME_RATE), 0, 1);
     if (errorAlpha > 0) drawErrorBox(errorAlpha);
+    loaderAlpha = constrain(loaderAlpha + (blindsDone && readyAt < 0 && !down && !outro ? 1 : -1) / (LABEL_FADE * FRAME_RATE), 0, 1);
+    if (loaderAlpha > 0) drawLoader(loaderAlpha);
     popStyle();
+  }
+
+  /** Waiting for data: black box, centred where the error box goes, random braille dots in yellow. */
+  void drawLoader(float alpha) {
+    if (now() >= loaderNext) {
+      loaderText = "";
+      for (int i = 0; i < LOADER_CELLS; i++) loaderText += (char) (0x2800 + int(random(1, 256)));   // U+2801–28FF: 1 to 8 dots
+      loaderNext = now() + LOADER_INTERVAL;
+    }
+    textFont(fontChar.pfont);   // has the braille range made up front (ui_assets.pde)
+    float w = textWidth(loaderText) + 2 * LABEL_PAD;
+    float a = alpha * 255;
+    noStroke();
+    fill(BACKGROUND, a);
+    rect((width - w) / 2, ERROR_TOP, w, LABEL_ROW, LABEL_RADIUS);
+    fill(MAP_YELLOW, a);
+    textAlign(CENTER, BASELINE);
+    text(loaderText, width / 2, ERROR_TOP + LABEL_BASELINE);
+    textFont(fontMapLabel);
   }
 
   /** Föli down: black box, centred, two red rows (ERROR_TITLE, then the error). */

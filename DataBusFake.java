@@ -101,7 +101,7 @@ public class DataBusFake extends DataSource {
       time = time.plusMinutes(DEPARTURE_EVERY);
     }
 
-    store.setBus(new DataBus(departures, vehicles));
+    store.setBus(new DataBus(departures, vehicles, System.currentTimeMillis()));
   }
 
   /** A bus at (north, east) metres from the stop. */

@@ -42,6 +42,16 @@ Tuning knobs:
   stop. Never more than two. Once a bus moves, waiting at the lights too, it's out:
   Föli drops a departure the moment its bus starts moving. Our stop's box docks on the
   first big label at the stop. The camera fits the stop and every big label's live bus.
+- **Waiting for data:** after the blinds, MAIN holds on the bare zoomed-out map until
+  the data has the other buses in (`DataBus.othersMillis`, at most `READY_MAX_AGE` old),
+  then labels fade in and the zoom starts; `MAIN_LENGTH` counts from then. Without it
+  the screen started on the stop feed alone (no other buses, no wrong-bus check, no
+  "at B3") and visibly jumped when the all-vehicles feed came in: a visit is planned
+  only as home ends, so that feed is rarely fetched ahead. Gives up after
+  `READY_TIMEOUT`. Turning `DataStore.setOtherBusesWanted()` on fetches right away
+  (`DataSource.fetchNow()`), not at the next 5 s tick. Meanwhile a stand-in loader
+  (`drawLoader()`: random braille dots in a black box); the real one is a design to
+  come (PLAN.md §5).
 - **Only real positions (owner's rule, 2026-12-11):** a bus is never drawn, and never
   said to be at the stop, anywhere Föli doesn't put it.
   - "At our stop" (`atOurStop()`) needs both: Föli says it stands at stop 1913
