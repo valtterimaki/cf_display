@@ -67,6 +67,8 @@ public class CoreCrt {
   public final Setting jump        = add("jump",        0,     0,    10,   0.5f,  "/min", "Picture jumps 1-2 lines and settles, this often (on average)");
   public final Setting lineJitter  = add("lineJitter",  0,     0,    2,    0.1f,  "px",  "Each scan line wobbles sideways (line sync error)");
   public final Setting jitterLines = add("jitterLines", 1,     1,    16,   1,     "lines", "1 = fine fuzz, higher = smooth waves");
+  public final Setting glitch      = add("glitch",      0,     0,    20,   0.5f,  "/frame", "Single lines torn sideways, this many per frame (on average)");
+  public final Setting glitchShift = add("glitchShift", 4,     0,    30,   0.5f,  "px",  "Most a torn line shifts sideways (each one random up to this)");
 
   /** Frames a sync jump takes to settle. */
   static final int JUMP_FRAMES = 6;

@@ -46,6 +46,8 @@ Over SSH: edit `data/crt.json`, restart the sketch. `"enabled": 0` turns it off 
 | `jump` | per minute, on average: the picture jumps 1–2 lines and settles over 6 frames |
 | `lineJitter` | px: each scan line wobbles sideways, new every frame (line sync error) |
 | `jitterLines` | lines: 1 = every line on its own (fine fuzz), higher = smooth waves |
+| `glitch` | lines per frame, on average: single scan lines torn sideways, new every frame (VHS-like) |
+| `glitchShift` | px: the most a torn line shifts; each one is random up to this, either way |
 
 `taps` and `pal` recompile the shader (they are loop bounds and `#if`s in GLSL ES 1.00);
 the rest are uniforms. Limits that depend on `taps` show as "(max …)" in the panel.
@@ -107,11 +109,16 @@ the right: `ringWidth` ≤ taps − chromaDelay − 2. **At `taps` 5 and `chroma
 0: ringing does nothing** ("(max 0)" in the panel). Lower `chromaDelay` or raise `taps`
 (2 reads per tap) to use it.
 
+**Glitch**: each scan line has a chance of glitch / height per frame to tear, so
+`glitch` is the average count on screen. One hash per pixel does both the chance and
+the shift (where below the chance it landed). Torn lines shift like line jitter, colour
+burst included.
+
 **Snow** is band-limited like real RF noise: random values every `noiseSize` px along the
 line, blended smoothly in between, new per line and frame.
 
 Extra work per pixel, all arithmetic, no texture reads: 1 `cos` + 1 `sin` (phase),
-4 hashes (2 jitter, 2 snow), 2 smoothsteps. Uniforms at 0 still cost this: the shader
+5 hashes (2 jitter, 1 glitch, 2 snow), 2 smoothsteps. Uniforms at 0 still cost this: the shader
 multiplies by 0 rather than skipping the work.
 
 **Texture filtering:** `filter()` copies the screen into its own texture, which samples

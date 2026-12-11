@@ -78,6 +78,8 @@ void setCrtUniforms() {
   crtShader.set("scaleX", crt.scaleX.value);
   crtShader.set("lineJitter", crt.lineJitter.value);
   crtShader.set("jitterLines", crt.jitterLines.value);
+  crtShader.set("glitchChance", crt.glitch.value / pixelHeight);   // per line: lines per frame / lines
+  crtShader.set("glitchShift", crt.glitchShift.value);
   crtShader.set("chromaGain", crt.chromaGain.value);
   float hue = radians(crt.hue.value);
   crtShader.set("hueRotation", cos(hue), sin(hue));

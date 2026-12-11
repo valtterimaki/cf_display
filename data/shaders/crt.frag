@@ -48,6 +48,8 @@ uniform float yOffset;        // px, the whole picture moved vertically (bounce,
 uniform float scaleX;         // 1-2: screen px per signal sample, so the dots are this wide
 uniform float lineJitter;     // px, sideways wobble of each scan line (line sync error)
 uniform float jitterLines;    // lines: 1 = every line on its own, higher = smooth waves
+uniform float glitchChance;   // chance per scan line per frame that it tears sideways
+uniform float glitchShift;    // px, the most a torn line shifts
 
 uniform float chromaWeight[N];  // Gaussian colour filter, one weight per tap
 uniform float chromaSumEven;    // sum of the even taps' weights (for normalising)
@@ -93,6 +95,12 @@ void main() {
   // The colour burst moves with it, so the set's decoder stays locked: the samples and
   // the subcarrier phase shift together (both come from px below).
   float px = x - lineJitter * 2.0 * valueNoise(line, jitterLines, vec2(noiseSeed, 7.0));
+
+  // Glitch: now and then a single line tears sideways (VHS-like), new every frame.
+  // One hash does both: below glitchChance it tears, and where in 0..glitchChance it
+  // landed is the random shift, -1..1 times glitchShift.
+  float g = hash(vec3(line, noiseSeed, 13.0));
+  px -= glitchShift * step(g, glitchChance) * (2.0 * g / max(glitchChance, 1e-6) - 1.0);
 
   // Pixels that come from outside the picture are black, like a real set's overscan
   float onPicture = step(0.0, py) * step(py, resolution.y) * step(0.0, px) * step(px, resolution.x);
