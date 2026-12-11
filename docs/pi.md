@@ -90,8 +90,9 @@ Starts on its own at boot (installed 2026-12-05, see below). Files on the Pi:
 - Boot: tty1 logs in by itself → `~/.bash_profile` runs `startx` → `~/.xinitrc` sets the
   screen mode, then runs `run-pi.sh`.
 - `run-pi.sh` turns screen blanking off, pulls, and starts the sketch. Every 60 s it runs
-  `git fetch`. Only when GitHub has a new commit does it stop the sketch, pull and start
-  again. If the sketch crashes, it restarts after 10 s (a commit that doesn't build retries
+  `git pull`. Only when the pull brings a new commit does it stop the sketch and start
+  again. A pull blocked by local edits on the Pi (e.g. `data/crt.json` saved with the C
+  panel) just keeps the running version: see "Local edits block updates" below. If the sketch crashes, it restarts after 10 s (a commit that doesn't build retries
   every ~10 s until a fix is pushed).
 - No network or a failed pull: it runs the version it has.
 - If X or the script itself dies, tty1 logs in again and everything starts over.
@@ -100,6 +101,10 @@ Starts on its own at boot (installed 2026-12-05, see below). Files on the Pi:
 - Health: every 60 s a `cf-health` line goes to the journal (temperature, throttle flags,
   supply voltage, free memory, load). After a reboot: `journalctl -b -1 -t cf-health`.
 - Changes to `run-pi.sh` itself take effect after a reboot (or `pkill -f run-pi.sh`).
+- Local edits block updates: when the log shows `Your local changes ... would be
+  overwritten`, the Pi stays on its old commit. Keep the Pi's edits and pull:
+  `git stash && git pull && git stash pop` (then copy the values to the dev machine and
+  commit there), or drop them: `git checkout -- data/crt.json && git pull`.
 
 To install on a fresh Pi (done on this one 2026-12-05):
 

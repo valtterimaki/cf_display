@@ -35,8 +35,12 @@ while true; do
       "supply=$(vcgencmd pmic_read_adc EXT5V_V | sed 's/.*=//')" \
       "mem_avail=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)MB" \
       "load=$(cut -d' ' -f1 /proc/loadavg)"
-    git fetch -q 2>/dev/null || continue            # offline: try again later
-    if [ "$(git rev-parse HEAD)" != "$(git rev-parse '@{u}')" ]; then
+    # Pull while running (the sketch already has its code and data loaded) and restart only
+    # if the pull moved HEAD. A pull that fails (offline, or local edits such as a
+    # data/crt.json saved on the Pi) keeps the running version instead of restarting forever.
+    BEFORE=$(git rev-parse HEAD)
+    git pull --ff-only -q >/dev/null 2>&1
+    if [ "$(git rev-parse HEAD)" != "$BEFORE" ]; then
       say "new commit on GitHub, restarting"
       kill -TERM -- "-$SKETCH" 2>/dev/null
       sleep 5
