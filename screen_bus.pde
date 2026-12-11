@@ -688,7 +688,7 @@ class ScreenBus extends CoreScreen {
   String minutesText(DataBus.Departure d) {
     if (atOurStop(vehicleOf(store.bus(), d.vehicleId))) return "NOW";
     long minutes = java.time.Duration.between(CoreClock.now(), d.time).toMinutes();
-    return max(0, minutes) + " MIN";
+    return Math.max(0, minutes) + " MIN";   // Math.max keeps the long: Processing's max() turns it into a float ("5.0")
   }
 
   /** Our stop: yellow box, black text, "⟟ B3" on one row; at (left, top), on its own or docked. */
