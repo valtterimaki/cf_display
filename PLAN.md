@@ -357,9 +357,9 @@ them when done. Details can live in a topic doc, linked from here.
 - **Weather: condition image animations.** Ideas to come; if too heavy to run live on
   the Pi, they can be videos or image sequences (`CoreVideo`, [docs/video.md](docs/video.md)).
 - **Weather: intro and outro** not designed yet.
-- **Set timer: intro and outro** not designed yet; the screen cuts in and out.
-  Planned (2026-12-12): its arc now uses the home clock's angles and style, so closing
-  it can shrink the arc onto the home clock's timer arc, and the numbers can move to the
-  countdown's place (opening: the reverse). To iterate on how it looks.
+- **Set timer: intro and outro** first version in (2026-12-12): a morph from and to the
+  home clock (arc shrinks onto the clock's timer arc, the time moves to the countdown and
+  swaps format halfway, labels and hand fade, the clock face fades in). Still to iterate
+  on how it looks, e.g. the text swap.
 - **Home: missed timer state** (rang, nobody pressed a button) needs a design. For now
   home shows nothing for it (no arc, no text).

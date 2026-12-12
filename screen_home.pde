@@ -30,11 +30,7 @@ class ScreenHome extends CoreScreen {
   final float MINUTE_TIP = 216, MINUTE_TAIL = -51, MINUTE_TIP_WIDTH = 15.9, MINUTE_TAIL_WIDTH = 21.7;
   final float MINUTE_LINE = 4;   // the minute hand is an outline, drawn inside its shape
   final float SECOND_AT = 248, SECOND_WIDTH = 12, SECOND_LENGTH = 24, SECOND_RADIUS = 2;
-  final float ARC_DIAMETER = 409;   // inner edge at 193, outer at 216
-  final float ARC_WIDTH = 23;
-  // Over an hour the arc gets a black stripe down its middle, a third of its width, like
-  // the hour hand's slot: open at the hand's end, closed at the far end.
-  final float STRIPE_WIDTH = ARC_WIDTH / 3;
+  final float ARC_DIAMETER = 409;   // middle of the arc; inner edge at 193, outer at 216 (TIMER_ARC_WIDTH)
   final float EVENT_AT = 176, EVENT_DIAMETER = 21, EVENT_LINE = 3;   // 24 px across with the outline
 
   final float TIME_BASELINE = 687;        // both texts centered on x
@@ -45,22 +41,29 @@ class ScreenHome extends CoreScreen {
   }
 
   void drawMain() {
-    background(BACKGROUND);
     LocalDateTime time = CoreClock.now();
+    drawFace(time);
 
+    pushMatrix();
+    translate(width / 2, height / 2);
+    drawTimerArc(time);
+    popMatrix();
+    drawCountdown();
+
+    if (tl.t() >= MAIN_LENGTH) nextPhase();
+  }
+
+  /** Everything but the timer widget. The set timer screen fades it in and out. */
+  void drawFace(LocalDateTime time) {
+    background(BACKGROUND);
     pushMatrix();
     translate(width / 2, height / 2);
     drawDial();
     drawMiniTics(time);
     drawHands(time);
-    drawTimerArc(time);
     drawEvents(time);
     popMatrix();
-
     drawTime(time);
-    drawCountdown();
-
-    if (tl.t() >= MAIN_LENGTH) nextPhase();
   }
 
   void drawOutro() {
@@ -140,29 +143,9 @@ class ScreenHome extends CoreScreen {
 
   void drawTimerArc(LocalDateTime time) {
     if (timer.state() != CoreTimer.State.RUNNING) return;
-    // The hands show the last whole second: measure the remaining time from there too,
-    // or the arc's end would creep back during a second and jump when the hand moves.
-    float remaining = timer.remaining(now()) + time.getNano() / 1e9;
-    boolean hourScale = remaining >= 3600;
-    float hand = hourScale ? hourAngle(time) : minuteAngle(time);
-    float start = hourScale ? hand : hand + TIMER_ARC_GAP;
-    float end = hand + timerSweep(remaining);
-    if (end - start < 0.001) return;   // P2D prints an error for a zero-sweep arc
-
-    noFill();
-    strokeCap(SQUARE);
-    stroke(CLOCK_TIMER);
-    strokeWeight(ARC_WIDTH);
-    // arc() counts from 3 o'clock, clock angles from 12
-    arc(0, 0, ARC_DIAMETER, ARC_DIAMETER, start - HALF_PI, end - HALF_PI);
-
-    if (!hourScale) return;
-    // The stripe stops one wall's width (also a third) before the arc's end
-    float stripeEnd = end - STRIPE_WIDTH / (ARC_DIAMETER / 2);
-    if (stripeEnd - start < 0.001) return;
-    stroke(BACKGROUND);
-    strokeWeight(STRIPE_WIDTH);
-    arc(0, 0, ARC_DIAMETER, ARC_DIAMETER, start - HALF_PI, stripeEnd - HALF_PI);
+    float remaining = timerArcRemaining(time);
+    float hand = timerArcHand(time, remaining);
+    drawTimerArcShape(ARC_DIAMETER / 2, timerArcStart(hand, remaining), hand + timerSweep(remaining), remaining >= 3600);
   }
 
   void drawTime(LocalDateTime time) {
@@ -220,8 +203,54 @@ float secondAngle(int second, float fraction) {
   return (second - 1 + tick) * TWO_PI / 60;
 }
 
-// Under an hour the timer arc starts this far past the minute hand (home clock and set timer)
-final float TIMER_ARC_GAP = radians(4.6);
+// --- The timer arc, shared with the set timer screen so the two line up and can morph
+// into each other. Under an hour: minute scale from just past the minute hand. From an
+// hour: hour scale from the hour hand, with a stripe down its middle.
+
+final float TIMER_ARC_WIDTH = 23;
+final float TIMER_ARC_GAP = radians(4.6);   // under an hour the arc starts this far past the minute hand
+// Over an hour the arc gets a black stripe down its middle, a third of its width, like
+// the hour hand's slot: open at the hand's end, closed at the far end.
+final float TIMER_STRIPE_WIDTH = TIMER_ARC_WIDTH / 3;
+
+/** Seconds left while the timer runs. The hands show the last whole second: measure from
+ *  there too, or the arc's end would creep back during a second and jump when the hand moves. */
+float timerArcRemaining(LocalDateTime time) {
+  return timer.remaining(now()) + time.getNano() / 1e9;
+}
+
+/** The hand the arc starts from: the hour hand from an hour, else the minute hand. */
+float timerArcHand(LocalDateTime time, float remaining) {
+  return remaining >= 3600 ? hourAngle(time) : minuteAngle(time);
+}
+
+float timerArcStart(float hand, float remaining) {
+  return remaining >= 3600 ? hand : hand + TIMER_ARC_GAP;
+}
+
+/** The arc between two clock angles around (0, 0). radius = the middle of its width. */
+void drawTimerArcShape(float radius, float start, float end, boolean hourScale) {
+  if (end - start < 0.001) return;   // P2D prints an error for a zero-sweep arc
+  float d = 2 * radius;
+  pushStyle();
+  noFill();
+  strokeCap(SQUARE);
+  stroke(CLOCK_TIMER);
+  strokeWeight(TIMER_ARC_WIDTH);
+  // arc() counts from 3 o'clock, clock angles from 12
+  arc(0, 0, d, d, start - HALF_PI, end - HALF_PI);
+
+  if (hourScale) {
+    // The stripe stops one wall's width (also a third) before the arc's end
+    float stripeEnd = end - TIMER_STRIPE_WIDTH / radius;
+    if (stripeEnd - start >= 0.001) {
+      stroke(BACKGROUND);
+      strokeWeight(TIMER_STRIPE_WIDTH);
+      arc(0, 0, d, d, start - HALF_PI, stripeEnd - HALF_PI);
+    }
+  }
+  popStyle();
+}
 
 /** How far the timer arc reaches: under an hour on the minute scale, else on the hour scale. */
 float timerSweep(float remainingSeconds) {

@@ -56,9 +56,8 @@ Last updated 2026-12-12. "?" = not known.
   on the Pi). So `git pull` / `git fetch` work without a password.
 - `data/config.json` made from `config.example.json`: `fullscreen` true, `debug` true,
   `hardware` simulated, calendar fake, `sources.bus` `foli` (added 2026-12-10).
-- 2026-12-12: `data/crt.json` unmerged (`UU`, probably a conflicted `git stash pop`), so
-  every pull failed and the Pi stayed on `bf5715d`. Fix sent to the owner; until they
-  confirm, assume it may still be blocked. `"tuningSaveLocal"` not set yet.
+- `config.json` has `"tuningSaveLocal": true` (2026-12-12): panel saves go to
+  `data/*.local.json`. The Pi's earlier CRT tweaks were dropped (repo `crt.json` used).
 - Also `~/sketchbook` exists (unused?).
 - `~/.ssh/authorized_keys`: the Mac's `id_rsa` key, for `scripts/preview.sh` without a
   password (instructions given 2026-12-09; not confirmed it was run).
@@ -232,10 +231,13 @@ written to `cf_preview.tmp` first, then renamed). `DataPreview` sees the file ch
   showed `UU data/crt.json`, log: `Pulling is not possible because you have unmerged
   files`, stuck on `bf5715d` since 2026-12-11 20:19. Added `CoreTuning` and
   `"tuningSaveLocal"` so Pi panel saves go to git-ignored `*.local.json` files.
+- 2026-12-12: Owner ran `git checkout HEAD -- data/crt.json` (conflict gone, Pi CRT
+  tweaks dropped), added `"tuningSaveLocal": true` to `config.json` and restarted with
+  `pkill -f run-pi.sh`. The Pi pulled `9f04ccc`; owner confirmed it works.
 
 ## To do
 
-- [ ] Pi `config.json`: `"tuningSaveLocal": true`; move its CRT values to `crt.local.json`
+- [x] Pi `config.json`: `"tuningSaveLocal": true`
 - [x] Confirm the sketch runs on the Pi 5
 - [ ] Check `glxinfo -B` renderer on the Pi 5
 - [ ] Measure FPS per screen with the debug view, with the CRT on; then the CRT taps 2/4/6 ([crt.md](crt.md#pi-3b))
