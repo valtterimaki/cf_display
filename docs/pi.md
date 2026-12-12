@@ -22,6 +22,52 @@ Last updated 2026-12-12. "?" = not known.
 - The 3B numbers that made us move: ~15 fps, draw 39 ms, video decode 10.1 ms,
   blocks 0.0 ms (CRT on, taps 5).
 
+### Encoder
+
+Code ready 2026-12-13 ([HwPi.java](../HwPi.java)); **not wired or set up on the Pi yet**.
+No GPIO library: kernel overlays turn the encoder into a Linux input device, and `HwPi`
+reads `/dev/input/event*`.
+
+Wiring, all on the outer row of the header, pins 9–17 in a row:
+
+| Encoder | Pi pin | GPIO |
+|---|---|---|
+| GND (common, and the switch's other leg) | 9 | GND |
+| CLK / A | 11 | GPIO17 |
+| DT / B | 13 | GPIO27 |
+| SW (push) | 15 | GPIO22 |
+| + (KY-040-type module only) | 17 | 3V3, **never 5 V** (its pull-ups would put 5 V on the GPIOs) |
+
+A bare encoder needs no power pin: the overlays turn on the Pi's internal pull-ups.
+The owner's encoder (2026-12-13) has **3 pins, no push button**: middle pin → pin 9 (GND),
+outer pins → pins 11 and 13. Leave out the `gpio-key` line below. No screen uses
+`ENCODER_PRESS` yet.
+
+At the end of `/boot/firmware/config.txt`, then reboot:
+
+```
+dtoverlay=rotary-encoder,pin_a=17,pin_b=27,relative_axis=1,linux_axis=7
+dtoverlay=gpio-key,gpio=22,keycode=28,label="knob"   # only with a push button
+```
+
+`linux_axis=7` is `REL_DIAL`, `keycode=28` is `KEY_ENTER` (the codes `HwPi` listens for).
+Tuning knobs, in `config.txt`:
+
+- Turning goes the wrong way: swap `pin_a` and `pin_b`.
+- Two steps per click: add `steps-per-period=2` (or 4); nothing on some clicks: go the
+  other way.
+
+Then `data/config.json` `"hardware": "pi"`. With `pi`, the keyboard only reaches the dev
+panels (C, W, F, M); the simulated keys (space, numbers, T, D) don't work any more.
+
+Checks on the Pi:
+
+- `pinctrl get 17,27,22`: all `ip pu | hi` at rest (input, pull-up, high).
+- `cat /proc/bus/input/devices`: shows the rotary and the gpio-keys device.
+- The sketch log has `[hw] reading /dev/input/eventN` lines, and `[input] ENCODER_TURN(1)`
+  / `ENCODER_PRESS` when used. `[hw] can't read ...: Permission denied` = user
+  `fossa` not in group `input` (`sudo usermod -aG input fossa`, then reboot).
+
 ### OS
 
 - Raspberry Pi OS Lite 64-bit, Debian 13 (trixie), kernel 6.18 (`rpi-2712`). Fresh install.
@@ -248,5 +294,8 @@ written to `cf_preview.tmp` first, then renamed). `DataPreview` sees the file ch
 - [ ] Write `scripts/pi-setup.md` (step-by-step install notes, from the state above)
 - [ ] Pi `data/config.json`: `"hardware": "pi"`, `"fullscreen": true`, `"debug": false`, `"fakeTime": ""`, real calendar links
 - [ ] Check how long the first calendar parse takes (about 0.6 s on the Mac)
-- [ ] GPIO library for `HwPi` (buttons, encoder, LEDs, light sensor via ADC or I²C). The Pi 5 uses the RP1 chip, so it needs a gpiod-based library, e.g. Pi4J v2
+- [ ] Wire the encoder and add its overlays ([Encoder](#encoder)), confirm turn and press in the log
+- [ ] Timer button: another `gpio-key` overlay with its own keycode, read in `HwPi` the same way
+- [ ] LEDs and light sensor (ADC or I²C) for `HwPi`: no overlay does these, so they need
+  a gpiod-based way (the Pi 5's RP1 chip rules out the old libraries)
 - [ ] If commits are ever made on the Pi: `scripts/check.sh` needs `PROCESSING=<path>` there

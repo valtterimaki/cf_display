@@ -343,7 +343,8 @@ them when done. Details can live in a topic doc, linked from here.
 - **Display:** HDMI or DSI? Affects Pi config in step 8.
 - ~~**Calendar:** Graph or ICS?~~ Decided: ICS links (see 2.7). Client accounts
   that don't allow publishing would need their own solution (Graph, or busy-only ICS).
-- **GPIO library** for `HwPi`.
+- **GPIO for `HwPi`:** encoder and buttons decided 2026-12-13: kernel overlays +
+  `/dev/input`, no library ([docs/pi.md](docs/pi.md#encoder)). LEDs and the light sensor still open.
 - **Analog light sensors:** ADC or I²C sensor (user will decide).
 - **Sleep mode** behaviour and whether the display backlight can be controlled.
 - **CRT shader** performance on the Pi 3B ([docs/crt.md](docs/crt.md) has the steps).
