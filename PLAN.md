@@ -358,5 +358,8 @@ them when done. Details can live in a topic doc, linked from here.
   the Pi, they can be videos or image sequences (`CoreVideo`, [docs/video.md](docs/video.md)).
 - **Weather: intro and outro** not designed yet.
 - **Set timer: intro and outro** not designed yet; the screen cuts in and out.
+  Planned (2026-12-12): its arc now uses the home clock's angles and style, so closing
+  it can shrink the arc onto the home clock's timer arc, and the numbers can move to the
+  countdown's place (opening: the reverse). To iterate on how it looks.
 - **Home: missed timer state** (rang, nobody pressed a button) needs a design. For now
   home shows nothing for it (no arc, no text).

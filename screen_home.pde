@@ -32,7 +32,6 @@ class ScreenHome extends CoreScreen {
   final float SECOND_AT = 248, SECOND_WIDTH = 12, SECOND_LENGTH = 24, SECOND_RADIUS = 2;
   final float ARC_DIAMETER = 409;   // inner edge at 193, outer at 216
   final float ARC_WIDTH = 23;
-  final float MINUTE_ARC_GAP = radians(4.6);   // under an hour the arc starts this far past the minute hand
   // Over an hour the arc gets a black stripe down its middle, a third of its width, like
   // the hour hand's slot: open at the hand's end, closed at the far end.
   final float STRIPE_WIDTH = ARC_WIDTH / 3;
@@ -146,7 +145,7 @@ class ScreenHome extends CoreScreen {
     float remaining = timer.remaining(now()) + time.getNano() / 1e9;
     boolean hourScale = remaining >= 3600;
     float hand = hourScale ? hourAngle(time) : minuteAngle(time);
-    float start = hourScale ? hand : hand + MINUTE_ARC_GAP;
+    float start = hourScale ? hand : hand + TIMER_ARC_GAP;
     float end = hand + timerSweep(remaining);
     if (end - start < 0.001) return;   // P2D prints an error for a zero-sweep arc
 
@@ -220,6 +219,9 @@ float secondAngle(int second, float fraction) {
   float tick = CoreEase.outBack(min(fraction / SECOND_TICK_LENGTH, 1));
   return (second - 1 + tick) * TWO_PI / 60;
 }
+
+// Under an hour the timer arc starts this far past the minute hand (home clock and set timer)
+final float TIMER_ARC_GAP = radians(4.6);
 
 /** How far the timer arc reaches: under an hour on the minute scale, else on the hour scale. */
 float timerSweep(float remainingSeconds) {
