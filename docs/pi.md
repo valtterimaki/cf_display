@@ -47,18 +47,18 @@ At the end of `/boot/firmware/config.txt`, then reboot:
 
 ```
 dtoverlay=rotary-encoder,pin_a=17,pin_b=27,relative_axis=1,linux_axis=7
-dtoverlay=gpio-key,gpio=22,keycode=28,label="knob"   # only with a push button
+dtoverlay=gpio-key,gpio=22,keycode=194,label="knob"   # only with a push button
 ```
 
-`linux_axis=7` is `REL_DIAL`, `keycode=28` is `KEY_ENTER` (the codes `HwPi` listens for).
+`linux_axis=7` is `REL_DIAL`, `keycode=194` is `KEY_F24` (the codes `HwPi` listens for).
 Tuning knobs, in `config.txt`:
 
 - Turning goes the wrong way: swap `pin_a` and `pin_b`.
 - Two steps per click: add `steps-per-period=2` (or 4); nothing on some clicks: go the
   other way.
 
-Then `data/config.json` `"hardware": "pi"`. With `pi`, the keyboard only reaches the dev
-panels (C, W, F, M); the simulated keys (space, numbers, T, D) don't work any more.
+Then `data/config.json` `"hardware": "pi"`. The keyboard keeps working as on the desktop
+(`HwPi` extends `HwSimulated`), knob connected or not.
 
 Checks on the Pi:
 

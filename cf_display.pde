@@ -190,7 +190,8 @@ void handleActions() {
   }
 }
 
-// Keyboard and mouse only matter in simulated mode (and for the CRT panel).
+// Keyboard and mouse: dev panels first, then the simulated keys (HwPi extends HwSimulated,
+// so they work on the Pi too).
 
 void keyPressed() {
   if (crtPanelKey(key, keyCode)) return;   // C opens the CRT panel, with any hardware

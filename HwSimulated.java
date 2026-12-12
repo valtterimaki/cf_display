@@ -3,7 +3,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import processing.core.PConstants;
 
 /**
- * Desktop stand-in for the device hardware.
+ * Keyboard and mouse stand-in for the device hardware. On the desktop it is the whole
+ * hardware; HwPi extends it, so these keys also work on the Pi.
  *
  * The sketch forwards key and mouse wheel events here. Key map:
  *
@@ -95,7 +96,8 @@ public class HwSimulated implements HwDevice {
 
   // --- internals ---
 
-  private void push(HwAction action) {
+  /** Queues an action. Thread-safe: HwPi calls it from its input reader threads. */
+  protected void push(HwAction action) {
     actions.add(action);
   }
 
