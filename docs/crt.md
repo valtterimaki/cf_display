@@ -13,6 +13,7 @@ ring and the snow streaks, as on a real set.
 - `fx_crt.pde`: compiles it, sets its values, runs it with `filter()`, draws the panel
 - `CoreCrt.java`: the settings, their limits, load/save, filter weights
 - `data/crt.json`: the settings. Committed, so a look tuned on one machine reaches the others
+- `data/crt.local.json`: per-machine values on top, git-ignored (see "Tuning")
 
 In `draw()`: screens → `drawCrt()` → debug overlay → CRT panel. The debug texts and the
 panel stay sharp; captures include the effect.
@@ -21,8 +22,11 @@ panel stay sharp; captures include the effect.
 
 **C** opens the panel (any hardware, so a USB keyboard works on the Pi too).
 Up/Down select, Left/Right change, R back to default, S save to `data/crt.json`.
+With config `"tuningSaveLocal": true` (the Pi), S saves only the values that differ
+from `crt.json` to `crt.local.json` instead, so auto-update pulls never conflict
+(`CoreTuning`). Delete `crt.local.json` to go back to the shared values.
 Other keys keep working, e.g. number keys to look at other screens.
-Over SSH: edit `data/crt.json`, restart the sketch. `"enabled": 0` turns it off (costs nothing then).
+Over SSH: edit `data/crt.json` (on the Pi: `crt.local.json`), restart the sketch. `"enabled": 0` turns it off (costs nothing then).
 
 | Setting | Effect |
 |---|---|

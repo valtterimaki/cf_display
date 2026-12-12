@@ -152,6 +152,9 @@ CoreScheduler ──▶ current screen: INTRO → MAIN → OUTRO → DONE ──
   as reasons ("below about X the map no longer fills the screen") or dated history.
 - Secrets and per-machine settings: `data/config.json` (git-ignored). Template with
   every key: `data/config.example.json` — keep it updated when adding keys.
+- Panel tuning files (`crt.json`, `flute.json`, `condition_lines.json`) load and save
+  through `CoreTuning`: shared file in git plus a git-ignored `*.local.json` on top.
+  With `"tuningSaveLocal": true` (the Pi) S writes only the differences to the local file.
 - Git: LF line endings (`.gitattributes`). Never commit or push on your own: only when
   the owner asks. One commit per finished step.
 

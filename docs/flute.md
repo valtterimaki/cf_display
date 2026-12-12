@@ -9,7 +9,9 @@ screen yet; kept for later.
 
 - `data/shaders/flute.frag`: the shader (GLSL ES 1.00), 1 texture read per pixel
 - `fx_flute.pde`: `drawFluted(img, x, y)`, the panel, load/save
-- `data/flute.json`: the settings, written by S in the panel (not there until first save)
+- `data/flute.json`: the settings, written by S in the panel (not there until first save).
+  With config `"tuningSaveLocal": true`, S writes the differences to `flute.local.json`
+  instead (git-ignored, see `CoreTuning`)
 
 ## Usage
 

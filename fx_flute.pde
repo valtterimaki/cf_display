@@ -7,7 +7,8 @@
 // Blur or draw the image once into a PGraphics (only when it changes), not every frame:
 // each frame only the shader runs, 1 texture read per pixel.
 //
-// F opens the panel to tune it, S saves to data/flute.json. "on" off = plain image(),
+// F opens the panel to tune it, S saves to data/flute.json
+// (or flute.local.json, see CoreTuning). "on" off = plain image(),
 // for comparing.
 
 PShader fluteShader;
@@ -27,19 +28,16 @@ final float[] FLUTE_STEP = { 1, 4, 0.05, 0.05, 0.05, 0.1, 2, 5, 2, 0.1, 0.1 };
 /** In loadAssets(). */
 void loadFlute() {
   fluteShader = loadShader("shaders/flute.frag");
-  File file = new File(dataPath("flute.json"));
-  if (!file.exists()) return;
-  JSONObject json = loadJSONObject(file);
+  JSONObject json = CoreTuning.load(new File(dataPath("flute.json")), "flute");
   for (int i = 0; i < FLUTE_NAMES.length; i++) {
     fluteValues[i] = constrain(json.getFloat(fluteKey(i), FLUTE_DEFAULTS[i]), FLUTE_MIN[i], FLUTE_MAX[i]);
   }
-  println("[flute] Loaded " + file);
 }
 
 void saveFlute() {
   JSONObject json = new JSONObject();
   for (int i = 0; i < FLUTE_NAMES.length; i++) json.setFloat(fluteKey(i), fluteValues[i]);
-  saveJSONObject(json, dataPath("flute.json"));   // a tiny file, only on a key press
+  CoreTuning.save(new File(dataPath("flute.json")), json, "flute");   // a tiny file, only on a key press
   fluteUnsaved = false;
 }
 

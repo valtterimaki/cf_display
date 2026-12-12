@@ -1,6 +1,4 @@
 import java.io.File;
-import java.io.FileReader;
-import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,8 +8,9 @@ import processing.data.JSONObject;
  * Settings of the CRT effect (fx_crt.pde, data/shaders/crt.frag), from data/crt.json.
  *
  * Committed to git, so the look tuned on one machine reaches the others.
- * Edited live in the CRT panel (C key) and saved back with S. Over SSH:
- * edit data/crt.json and restart the sketch. Missing keys keep their defaults.
+ * Edited live in the CRT panel (C key) and saved with S: to crt.json, or with
+ * "tuningSaveLocal" to crt.local.json (CoreTuning). Over SSH: edit the file and restart
+ * the sketch. Missing keys keep their defaults.
  *
  * Also works out the filter weights the shader needs, so it does no exp() per pixel.
  */
@@ -81,18 +80,9 @@ public class CoreCrt {
   }
 
   public void load() {
-    if (!file.exists()) {
-      System.out.println("[crt] " + file.getPath() + " not found, using defaults");
-      return;
-    }
-    try (Reader reader = new FileReader(file)) {
-      JSONObject json = new JSONObject(reader);
-      for (Setting s : all) {
-        if (json.hasKey(s.key)) s.value = json.getFloat(s.key);
-      }
-      System.out.println("[crt] Loaded " + file.getPath());
-    } catch (Exception e) {
-      System.out.println("[crt] ERROR reading " + file.getPath() + ": " + e.getMessage() + ", using defaults");
+    JSONObject json = CoreTuning.load(file, "crt");
+    for (Setting s : all) {
+      if (json.hasKey(s.key)) s.value = json.getFloat(s.key);
     }
     limit();
   }
@@ -103,11 +93,7 @@ public class CoreCrt {
       if (s.step >= 1) json.setInt(s.key, Math.round(s.value));
       else json.setDouble(s.key, Math.round(s.value * 1000) / 1000.0);   // 0.01, not 0.009999999776
     }
-    if (json.save(file, "indent=2")) {
-      System.out.println("[crt] Saved " + file.getPath());
-    } else {
-      System.out.println("[crt] ERROR saving " + file.getPath());
-    }
+    CoreTuning.save(file, json, "crt");
   }
 
   /** Changes a setting by `steps` steps, keeping every setting within its limits. */

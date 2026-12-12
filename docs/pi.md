@@ -8,7 +8,7 @@ Keep "Current state" and "Log" up to date in every session that touches the Pi (
 
 ## Current state
 
-Last updated 2026-12-05. "?" = not known.
+Last updated 2026-12-12. "?" = not known.
 
 ### Hardware
 
@@ -56,6 +56,9 @@ Last updated 2026-12-05. "?" = not known.
   on the Pi). So `git pull` / `git fetch` work without a password.
 - `data/config.json` made from `config.example.json`: `fullscreen` true, `debug` true,
   `hardware` simulated, calendar fake, `sources.bus` `foli` (added 2026-12-10).
+- 2026-12-12: `data/crt.json` unmerged (`UU`, probably a conflicted `git stash pop`), so
+  every pull failed and the Pi stayed on `bf5715d`. Fix sent to the owner; until they
+  confirm, assume it may still be blocked. `"tuningSaveLocal"` not set yet.
 - Also `~/sketchbook` exists (unused?).
 - `~/.ssh/authorized_keys`: the Mac's `id_rsa` key, for `scripts/preview.sh` without a
   password (instructions given 2026-12-09; not confirmed it was run).
@@ -91,8 +94,8 @@ Starts on its own at boot (installed 2026-12-05, see below). Files on the Pi:
   screen mode, then runs `run-pi.sh`.
 - `run-pi.sh` turns screen blanking off, pulls, and starts the sketch. Every 60 s it runs
   `git pull`. Only when the pull brings a new commit does it stop the sketch and start
-  again. A pull blocked by local edits on the Pi (e.g. `data/crt.json` saved with the C
-  panel) just keeps the running version: see "Local edits block updates" below. If the sketch crashes, it restarts after 10 s (a commit that doesn't build retries
+  again. A pull blocked by local edits on the Pi just keeps the running version: see
+  "Local edits block updates" below. If the sketch crashes, it restarts after 10 s (a commit that doesn't build retries
   every ~10 s until a fix is pushed).
 - No network or a failed pull: it runs the version it has.
 - If X or the script itself dies, tty1 logs in again and everything starts over.
@@ -101,10 +104,15 @@ Starts on its own at boot (installed 2026-12-05, see below). Files on the Pi:
 - Health: every 60 s a `cf-health` line goes to the journal (temperature, throttle flags,
   supply voltage, free memory, load). After a reboot: `journalctl -b -1 -t cf-health`.
 - Changes to `run-pi.sh` itself take effect after a reboot (or `pkill -f run-pi.sh`).
+- Panel tuning on the Pi (C, F, W panels, S to save): with `"tuningSaveLocal": true` in
+  the Pi's `config.json`, S writes `data/*.local.json` (git-ignored) instead of the
+  tracked `crt.json` etc., so it can't block a pull. To make Pi values the shared
+  default: copy them into the tracked file on the dev machine and commit.
 - Local edits block updates: when the log shows `Your local changes ... would be
-  overwritten`, the Pi stays on its old commit. Keep the Pi's edits and pull:
-  `git stash && git pull && git stash pop` (then copy the values to the dev machine and
-  commit there), or drop them: `git checkout -- data/crt.json && git pull`.
+  overwritten` or `you have unmerged files`, the Pi stays on its old commit. Check with
+  `git status --short`. Drop the edit: `git checkout HEAD -- <file> && git pull`. Avoid
+  `git stash pop` on the Pi: a conflict leaves the file unmerged (`UU`) and blocks every
+  pull (2026-12-12).
 
 To install on a fresh Pi (done on this one 2026-12-05):
 
@@ -220,9 +228,14 @@ written to `cf_preview.tmp` first, then renamed). `DataPreview` sees the file ch
 - 2026-12-10: Bus showed fake data: the Pi's `config.json` had no `sources.bus` (defaults
   to fake). Owner added `"bus": "foli"`; a config edit needs a sketch restart
   (`pkill -f run-pi.sh`). After the restart the Pi showed real buses.
+- 2026-12-12: Pushed `30b7ac3` (set timer arc) to main; the Pi didn't update. `git status`
+  showed `UU data/crt.json`, log: `Pulling is not possible because you have unmerged
+  files`, stuck on `bf5715d` since 2026-12-11 20:19. Added `CoreTuning` and
+  `"tuningSaveLocal"` so Pi panel saves go to git-ignored `*.local.json` files.
 
 ## To do
 
+- [ ] Pi `config.json`: `"tuningSaveLocal": true`; move its CRT values to `crt.local.json`
 - [x] Confirm the sketch runs on the Pi 5
 - [ ] Check `glxinfo -B` renderer on the Pi 5
 - [ ] Measure FPS per screen with the debug view, with the CRT on; then the CRT taps 2/4/6 ([crt.md](crt.md#pi-3b))

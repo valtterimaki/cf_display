@@ -5,6 +5,7 @@
   "mask": false,
   "fakeTime": "",
   "capture": [],
+  "tuningSaveLocal": false,
   "sources": {
     "weather": "fmi",
     "calendar": "fake",

@@ -34,7 +34,8 @@
 - Line experiment (`ui_condition_lines.pde`): the big image rebuilt from short horizontal
   lines in columns, sampled from the still image. Gaps and wobble come from Perlin noise.
   Tuned in the weather panel's lower rows ("lines" off = plain image), S saves them to
-  `data/condition_lines.json`. The panel sits in the bottom right corner.
+  `data/condition_lines.json` (with config `"tuningSaveLocal"`: the differences to
+  `condition_lines.local.json`, see `CoreTuning`). The panel sits in the bottom right corner.
 - Big temperature: Strelka Ultra has no font file here, so each glyph (0–9, °, minus) is
   an SVG outline exported from Figma (frame `188:110`) in `data/glyphs/strelka/`, drawn by
   `drawBigNumber()`. Each SVG is the glyph's full text box (161 px tall, advance wide), so

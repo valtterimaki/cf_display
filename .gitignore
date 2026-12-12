@@ -1,6 +1,9 @@
 # Local config with secrets — one per machine, copy from data/config.example.json
 data/config.json
 
+# Per-machine tuning on top of the shared crt.json etc. (CoreTuning, "tuningSaveLocal")
+data/*.local.json
+
 # Processing build/export output
 application.*/
 out/

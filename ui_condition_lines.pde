@@ -5,7 +5,8 @@
 // (drawConditionImage) is drawn once per condition into a mask; a line is drawn where
 // the mask has a shape under its centre, in that shape's colour. Noise and random values
 // use fixed seeds, so the pattern stays put.
-// Tuned with the rows at the end of the weather panel (W), S saves to data/condition_lines.json.
+// Tuned with the rows at the end of the weather panel (W), S saves to data/condition_lines.json
+// (or condition_lines.local.json, see CoreTuning).
 
 // Name, key in condition_lines.json, default, min, max, step
 final String[] LINE_NAMES = { "line w", "line h", "gap min", "gap max", "rotation °", "x jitter px",
@@ -32,19 +33,16 @@ void changeLineSetting(int i, int step) {
 
 /** In loadAssets(). */
 void loadLineSettings() {
-  File file = new File(dataPath("condition_lines.json"));
-  if (!file.exists()) return;
-  JSONObject json = loadJSONObject(file);
+  JSONObject json = CoreTuning.load(new File(dataPath("condition_lines.json")), "weather");
   for (int i = 0; i < LINE_KEYS.length; i++) {
     lineValues[i] = constrain(json.getFloat(LINE_KEYS[i], LINE_DEFAULTS[i]), LINE_MIN[i], LINE_MAX[i]);
   }
-  println("[weather] Loaded " + file);
 }
 
 void saveLineSettings() {
   JSONObject json = new JSONObject();
   for (int i = 0; i < LINE_KEYS.length; i++) json.setFloat(LINE_KEYS[i], lineValues[i]);
-  saveJSONObject(json, dataPath("condition_lines.json"));
+  CoreTuning.save(new File(dataPath("condition_lines.json")), json, "weather");
   lineSettingsUnsaved = false;
 }
 

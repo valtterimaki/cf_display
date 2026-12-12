@@ -31,6 +31,7 @@ void setup() {
   frameRate(FRAME_RATE);
 
   debugVisible = config.getBoolean("debug", false);
+  CoreTuning.saveLocal = config.getBoolean("tuningSaveLocal", false);   // panels save to *.local.json
   loadCaptureFrames();
   String fakeTime = config.getString("fakeTime", "");
   if (!fakeTime.isEmpty()) {
