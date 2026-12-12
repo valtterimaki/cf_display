@@ -17,7 +17,7 @@
 class ScreenSetTimer extends CoreScreen {
 
   final float TIMEOUT = 8;   // seconds since the last input
-  final float MORPH = 0.6;   // seconds for the intro and outro
+  final float MORPH = 0.5;   // seconds for the intro and outro (ease-out expo)
 
   final float ARC_OUTER = 312;   // outer edge of the arc
   final float HAND_WEIGHT = 2;
@@ -60,7 +60,7 @@ class ScreenSetTimer extends CoreScreen {
   }
 
   void drawIntro() {
-    drawScene(1 - CoreEase.inOutCubic(tl.progress(0, MORPH)));
+    drawScene(1 - CoreEase.outExpo(tl.progress(0, MORPH)));
     if (tl.t() >= MORPH) nextPhase();
   }
 
@@ -70,7 +70,7 @@ class ScreenSetTimer extends CoreScreen {
   }
 
   void drawOutro() {
-    drawScene(CoreEase.inOutCubic(tl.progress(0, MORPH)));
+    drawScene(CoreEase.outExpo(tl.progress(0, MORPH)));
     // The last frame looks like the home clock, so the cut doesn't show
     if (tl.t() >= MORPH) scheduler.interrupt("home", now());
   }
