@@ -145,7 +145,8 @@ HwDevice createHardware(String type) {
 /**
  * Routes input, in this order:
  *   asleep          → any press wakes the device
- *   alarm ringing   → any press clears it
+ *   alarm showing   → the screen handles it (any press clears it)
+ *   alarm ringing   → any press clears it (alarm still queued after the welcome)
  *   set timer open  → the screen handles it
  *   otherwise       → timer button opens set timer, knob browses screens
  */
@@ -161,6 +162,8 @@ void handleActions() {
 
     if (triggers.isAsleep()) {
       triggers.wake(now());
+    } else if ("alarm".equals(scheduler.currentId())) {
+      scheduler.sendToScreen(action);
     } else if (timer.isRinging()) {
       timer.clearAlarm();
       scheduler.interrupt("home", now());

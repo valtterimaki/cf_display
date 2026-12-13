@@ -24,7 +24,7 @@ public class CoreTimer {
   private float remaining = 0;     // while IDLE or ADJUSTING
   private float endsAt = 0;        // while RUNNING, in sketch time
   private float lastTurn = 0;
-  private float rangAt = 0;        // when it reached zero
+  private float length = 0;        // seconds of the last run, for the alarm screen
   private boolean missed = false;  // alarm went unanswered; home shows it until a button press
 
   /** Knob turned by some steps (negative = down). */
@@ -49,7 +49,6 @@ public class CoreTimer {
     if (state == State.ADJUSTING && now - lastTurn >= START_DELAY) run(now, secondFraction);
     if (state == State.RUNNING && now >= endsAt) {
       state = State.RINGING;
-      rangAt = endsAt;
       System.out.println("[timer] ringing");
       return true;
     }
@@ -95,9 +94,9 @@ public class CoreTimer {
     return remaining;
   }
 
-  /** Seconds since the timer reached zero. */
-  public float sinceRang(float now) {
-    return now - rangAt;
+  /** Seconds the last run took from its start to zero. */
+  public float length() {
+    return length;
   }
 
   // --- knob steps: 1 min up to 60 min, 5 min above. A running timer's leftover
@@ -117,6 +116,7 @@ public class CoreTimer {
   private void run(float now, float secondFraction) {
     // End on a whole wall-clock second: the full time shows until the next second, then counts down with it
     endsAt = now + remaining + (1 - secondFraction) % 1;
+    length = remaining;
     state = State.RUNNING;
     System.out.println("[timer] running, " + Math.round(remaining) + " s");
   }
